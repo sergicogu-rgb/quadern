@@ -26,9 +26,9 @@
   const LOGO='<svg class="nxlogo" viewBox="0 0 470 100" role="img" aria-label="NEXFORM"><g style="fill:var(--logo-n)"><rect x="18" y="20" width="16" height="60"/><polygon points="18,20 34,20 82,80 66,80"/><rect x="66" y="44" width="16" height="36"/></g><rect x="66" y="14" width="16" height="16" style="fill:var(--logo-s)"/><g transform="translate(118 26)" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter"><path d="M4.5 0V48M35.5 0V48M4.5 3L35.5 45"/><path transform="translate(52)" d="M40 4.5H0M4.5 0V48M40 43.5H0M4.5 24H34"/><path transform="translate(104)" d="M4.8 2.6L35.2 45.4M35.2 2.6L4.8 45.4"/><path transform="translate(156)" d="M40 4.5H0M4.5 0V48M4.5 24H34"/><rect transform="translate(208)" x="4.5" y="4.5" width="31" height="39" rx="15.5"/><path transform="translate(260)" d="M4.5 48V4.5H23A10.75 10.75 0 0 1 23 26H4.5M20 26L35 44.5"/><path transform="translate(312)" d="M4.5 48V0M35.5 48V0M4.5 4L20 30L35.5 4"/></g></svg>'; window.NX_LOGO=LOGO;
   const CONTROLLER={name:"Sergi Coma",role:"entrenador personal",contact:"sergicogu@gmail.com"};
 
-  /* PENDENT de l'entrenador: NIF (es mostra si no és buit) i confirmar el termini de conservació. */
+  /* Termini confirmat per l'entrenador el 2026-11-30. NIF: no n'hi ha (no treballa com a autònom); es mostraria si no fos buit. */
   CONTROLLER.nif="";
-  CONTROLLER.retention="Mentre siguis client. Quan deixis el servei, s'esborren en un termini màxim de 30 dies, llevat del que la llei obligui a conservar (per exemple, les factures).";
+  CONTROLLER.retention="Mentre tinguis la subscripció activa. Quan la cancel·lis, s'esborren en un termini màxim de 30 dies, llevat del que la llei obligui a conservar.";
   const Q={sb,uid:null,email:null,target:null,viewing:null,profile:null,consent:null,
     cache:L.get("q_cache",{}),out:L.get("q_out",[]),lastSync:L.get("q_last",null),synced:false,listeners:{},busy:false,pulling:false,
     CLIENT_COLS,COACH_COLS,CONSENT_VERSION,CONTROLLER,AI};

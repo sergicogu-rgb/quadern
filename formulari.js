@@ -40,7 +40,8 @@ window.vConsentBlock = () => `<div class="card stack" style="gap:10px;font-size:
   <b style="font-size:16px">${VT("Protecció de dades")}</b>
   <p style="margin:0">${VT("Responsable: Sergi Coma, entrenador personal. Les teves respostes, incloses les de salut, només serveixen per preparar-te la rutina i fer-ne el seguiment. No es venen ni es cedeixen a ningú.")}</p>
   <p style="margin:0">${VT("Es guarden a Supabase, amb servidors a la UE, mentre siguis client. Pots demanar veure-les, corregir-les o esborrar-les quan vulguis dient-ho al teu entrenador. Si creus que no es respecten els teus drets, pots reclamar a l'Agència Espanyola de Protecció de Dades (aepd.es).")}</p>
-  <p style="margin:0">${VT("Quan deixis el servei, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.")}</p>
+  <p style="margin:0">${VT("Contacte del responsable:")} sergicogu@gmail.com</p>
+  <p style="margin:0">${VT("Quan cancel·lis la subscripció, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.")}</p>
   <p style="margin:0">${VT("No és consell mèdic: la rutina no substitueix el criteri d'un metge. Si tens una lesió, una malaltia o dolor, consulta-ho abans amb un professional sanitari.")}</p>
   <p style="margin:0;color:var(--muted,#666)">${VT("Base legal: el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018).")}</p>
   ${[["adult", "Tinc 18 anys o més."],
@@ -57,8 +58,9 @@ const FCONSENT_ES = Object.assign({}, {
     "Se guardan en Supabase, con servidores en la UE, mientras seas cliente. Puedes pedir verlas, corregirlas o borrarlas cuando quieras diciéndoselo a tu entrenador. Si crees que no se respetan tus derechos, puedes reclamar a la Agencia Española de Protección de Datos (aepd.es).",
   "Base legal: el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018).":
     "Base legal: tu consentimiento explícito (art. 6.1.a y 9.2.a RGPD y Ley Orgánica 3/2018).",
-  "Quan deixis el servei, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.":
-    "Cuando dejes el servicio, se borran en un plazo máximo de 30 días. Supabase (servidores en París) guarda los datos como encargado del tratamiento; la página se aloja en GitHub Pages, que no guarda ninguno.",
+  "Contacte del responsable:": "Contacto del responsable:",
+  "Quan cancel·lis la subscripció, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.":
+    "Cuando canceles la suscripción, se borran en un plazo máximo de 30 días. Supabase (servidores en París) guarda los datos como encargado del tratamiento; la página se aloja en GitHub Pages, que no guarda ninguno.",
   "No és consell mèdic: la rutina no substitueix el criteri d'un metge. Si tens una lesió, una malaltia o dolor, consulta-ho abans amb un professional sanitari.":
     "No es consejo médico: la rutina no sustituye el criterio de un médico. Si tienes una lesión, una enfermedad o dolor, consúltalo antes con un profesional sanitario.",
   "Tinc 18 anys o més.": "Tengo 18 años o más.",
