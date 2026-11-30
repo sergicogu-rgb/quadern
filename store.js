@@ -13,10 +13,11 @@
   /* Col·leccions: què registra el client i què prepara l'entrenador */
   const CLIENT_COLS=["sessions","bodyweight","kcallog","drafts","intake","checkins","body"];
   const COACH_COLS=["exercises","templates","targets","programs","nutrition","reports"];
-  const CONSENT_VERSION="v3-2026-11";
-  /* Pantalla de consentiment (dades de salut + IA): DESACTIVADA de moment per decisió de l'entrenador (2026-11-19).
-     El codi es queda sencer: per tornar-la a activar, posa true aquí i també a public.consent_required() (Supabase). */
-  const CONSENT_ON=false;
+  /* v4 (2026-11-30): text sense IA ni calories, amb fotos, mesures i valoració; s'ha de tornar a acceptar. */
+  const CONSENT_VERSION="v4-2026-11";
+  /* Pantalla de consentiment (dades de salut): REACTIVADA el 2026-11-30 (auditoria de seguretat, troballa 1).
+     Va lligada a public.consent_required() (Supabase): els dos interruptors han d'anar junts. */
+  const CONSENT_ON=true;
   /* ELION (l'entrenador IA) APAGAT de cara al client mentre no hi ha consentiment (decisió de l'entrenador, 2026-11-20).
      Amaga el nom i els textos que diuen que una IA analitza les dades. Per tornar-lo a encendre, posa true aquí. */
   const AI_ON=false;
@@ -25,6 +26,9 @@
   const LOGO='<svg class="nxlogo" viewBox="0 0 470 100" role="img" aria-label="NEXFORM"><g style="fill:var(--logo-n)"><rect x="18" y="20" width="16" height="60"/><polygon points="18,20 34,20 82,80 66,80"/><rect x="66" y="44" width="16" height="36"/></g><rect x="66" y="14" width="16" height="16" style="fill:var(--logo-s)"/><g transform="translate(118 26)" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter"><path d="M4.5 0V48M35.5 0V48M4.5 3L35.5 45"/><path transform="translate(52)" d="M40 4.5H0M4.5 0V48M40 43.5H0M4.5 24H34"/><path transform="translate(104)" d="M4.8 2.6L35.2 45.4M35.2 2.6L4.8 45.4"/><path transform="translate(156)" d="M40 4.5H0M4.5 0V48M4.5 24H34"/><rect transform="translate(208)" x="4.5" y="4.5" width="31" height="39" rx="15.5"/><path transform="translate(260)" d="M4.5 48V4.5H23A10.75 10.75 0 0 1 23 26H4.5M20 26L35 44.5"/><path transform="translate(312)" d="M4.5 48V0M35.5 48V0M4.5 4L20 30L35.5 4"/></g></svg>'; window.NX_LOGO=LOGO;
   const CONTROLLER={name:"Sergi Coma",role:"entrenador personal",contact:"sergicogu@gmail.com"};
 
+  /* PENDENT de l'entrenador: NIF (es mostra si no és buit) i confirmar el termini de conservació. */
+  CONTROLLER.nif="";
+  CONTROLLER.retention="Mentre siguis client. Quan deixis el servei, s'esborren en un termini màxim de 30 dies, llevat del que la llei obligui a conservar (per exemple, les factures).";
   const Q={sb,uid:null,email:null,target:null,viewing:null,profile:null,consent:null,
     cache:L.get("q_cache",{}),out:L.get("q_out",[]),lastSync:L.get("q_last",null),synced:false,listeners:{},busy:false,pulling:false,
     CLIENT_COLS,COACH_COLS,CONSENT_VERSION,CONTROLLER,AI};
@@ -217,7 +221,7 @@
   function gate(){
     const p=Q.profile; if(!p||p.role==="coach") return false;
     if(!p.coach_id){showNoCoach();return true}
-    if(CONSENT_ON&&(!Q.consent||!Q.consent.ai)){showConsent(false);return true}
+    if(CONSENT_ON&&(!Q.consent||Q.consent.version!==CONSENT_VERSION||(AI_ON&&!Q.consent.ai))){showConsent(false);return true}
     return false;
   }
   window.qapp={use:async n=>n==="db"?dbReady:n==="assets"?assets:null};
@@ -288,6 +292,7 @@
       const {data:s}=await sb.auth.getSession(); Q.uid=null; onSession(s.session)};
   }
   function showNoCoach(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",showNoCoach,{once:true});return}
     if(!screen(`<h1>Compte sense entrenador</h1><p class="sub">Aquesta app funciona per invitació. Demana al teu entrenador que et convidi amb aquest correu: <b>${esc(Q.email||"")}</b>.</p>
       <button class="primary" id="nc-retry" style="height:52px">Ja m'ha convidat</button><button class="plain" id="nc-out">Tancar sessió</button>`)) return;
     $i("nc-retry").onclick=async()=>{await loadProfile().catch(()=>{}); if(!gate()){hideLogin();await Q.sync();dbResolve(DB)}};
@@ -295,32 +300,36 @@
   }
   function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
   /* ---------- Consentiment RGPD ---------- */
-  Q.consentText=()=>`
+  /* Declaració de funció (es «puja» a dalt): l'entrada ràpida pot ensenyar la pantalla abans d'arribar aquí. */
+  Q.consentText=consentHTML;
+  function consentHTML(){ return `
     <div class="card stack" style="font-size:14px;line-height:1.45">
-      <p><b>Responsable:</b> ${esc(CONTROLLER.name)}, ${esc(CONTROLLER.role)}. Contacte: ${esc(CONTROLLER.contact)}.</p>
-      <p><b>Quines dades:</b> nom i correu; entrenaments (exercicis, càrregues, repeticions i notes); pes corporal; calories diàries i pauta d'alimentació. El pes, l'alimentació i les notes sobre molèsties o salut són <b>dades de salut</b> (categoria especial, art. 9 RGPD).</p>
-      <p><b>Per a què:</b> planificar i seguir el teu entrenament i la teva alimentació i preparar-te un informe setmanal. No es fan servir per a res més, no es venen ni es cedeixen a ningú.</p>
-      <p><b>Entrenador IA (${esc(AI.name)}):</b> el servei inclou ${esc(AI.full)}, un sistema d'intel·ligència artificial (${esc(AI.provider)}) que analitza les teves dades (fitxa, entrenaments, pes i alimentació) per proposar-te rutines, càrregues, pautes i missatges. <b>Cap proposta t'arriba sense que el teu entrenador la revisi i l'aprovi</b>, de manera que no hi ha decisions basades només en un tractament automatitzat (art. 22 RGPD). Els missatges de ${esc(AI.name)} sempre es mostren com a fets per IA. Anthropic hi actua com a encarregat del tractament i les dades es poden tractar fora de la UE (EUA) amb les garanties de l'art. 46 RGPD.</p>
-      <p><b>Base legal:</b> el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018).</p>
-      <p><b>On es guarden:</b> a Supabase, amb servidors a la UE (París), que actua com a encarregat del tractament. L'app s'allotja a GitHub Pages, que no guarda dades teves.</p>
-      <p><b>Quant de temps:</b> mentre siguis client. Si esborres el compte, s'eliminen totes les teves dades.</p>
+      <p><b>Responsable:</b> ${esc(CONTROLLER.name)}${CONTROLLER.nif?`, NIF ${esc(CONTROLLER.nif)}`:""}, ${esc(CONTROLLER.role)}. Contacte: ${esc(CONTROLLER.contact)}.</p>
+      <p><b>Quines dades:</b> nom i correu; la valoració inicial (objectius, experiència, qüestionari de salut PAR-Q, lesions i molèsties); entrenaments (exercicis, càrregues, repeticions i notes); pes corporal, mesures i, si les puges, fotos de progrés; la pauta d'alimentació. La valoració, el pes, les mesures, les fotos i les notes sobre salut són <b>dades de salut</b> (categoria especial, art. 9 RGPD).</p>
+      <p><b>Per a què:</b> planificar i seguir el teu entrenament i la teva alimentació i preparar-te un informe setmanal. No es fan servir per a res més, no es venen ni es cedeixen a ningú. Les fotos de progrés només les veieu tu i el teu entrenador.</p>
+      <p><b>No és consell mèdic:</b> l'entrenament i la pauta no substitueixen el criteri d'un metge. Si tens una lesió, una malaltia o dolor, consulta-ho abans amb un professional sanitari i atura't si alguna cosa et fa mal.</p>
+      ${AI_ON?`<p><b>Entrenador IA (${esc(AI.name)}):</b> el servei inclou ${esc(AI.full)}, un sistema d'intel·ligència artificial (${esc(AI.provider)}) que analitza les teves dades (fitxa, entrenaments, pes i alimentació) per proposar-te rutines, càrregues, pautes i missatges. <b>Cap proposta t'arriba sense que el teu entrenador la revisi i l'aprovi</b>, de manera que no hi ha decisions basades només en un tractament automatitzat (art. 22 RGPD). Els missatges de ${esc(AI.name)} sempre es mostren com a fets per IA. Anthropic hi actua com a encarregat del tractament i les dades es poden tractar fora de la UE (EUA) amb les garanties de l'art. 46 RGPD.</p>`:""}
+      <p><b>Base legal:</b> el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018). Pots retirar-lo quan vulguis, sense que afecti el que s'hagi fet abans.</p>
+      <p><b>On es guarden i qui hi intervé:</b> a Supabase, amb servidors a la UE (París), que actua com a encarregat del tractament. L'app s'allotja a GitHub Pages, que veu l'adreça IP en carregar-la però no guarda dades teves. Si actives les notificacions, el servei del teu mòbil (Google o Apple) les fa arribar xifrades.</p>
+      <p><b>Quant de temps:</b> ${esc(CONTROLLER.retention)} Si esborres el compte des de ⚙︎, s'eliminen al moment totes les teves dades, fotos incloses.</p>
       <p><b>Els teus drets:</b> accés, rectificació, supressió, oposició, limitació i portabilitat, i retirar el consentiment quan vulguis. Des de ⚙︎ pots descarregar totes les teves dades o esborrar el compte. També pots escriure a ${esc(CONTROLLER.contact)}. Si creus que no es respecten, pots reclamar a l'Agència Espanyola de Protecció de Dades (aepd.es).</p>
-    </div>`;
+    </div>`; }
   function showConsent(editing){
+    if(!document.body){document.addEventListener("DOMContentLoaded",()=>showConsent(editing),{once:true});return} // entrada ràpida: encara no hi ha pàgina
     const cur=Q.consent;
-    if(!screen(`<h1>Protecció de dades</h1><p class="sub">${cur&&!editing?"Hem actualitzat el servei: ara inclou un entrenador IA. Llegeix-ho i accepta-ho per continuar.":"Abans de començar, llegeix com es tracten les teves dades."}</p>${Q.consentText()}
+    if(!screen(`<h1>Protecció de dades</h1><p class="sub">${cur&&!editing?"Hem actualitzat la informació sobre les teves dades. Llegeix-la i accepta-la per continuar.":"Abans de començar, llegeix com es tracten les teves dades."}</p>${consentHTML()}
       <form id="cs-form" class="stack" novalidate>
         <label class="chkl"><input type="checkbox" id="cs-adult" ${editing?"checked disabled":""} required> Tinc 18 anys o més.</label>
         <label class="chkl"><input type="checkbox" id="cs-health" ${editing?"checked disabled":""} required> Consenteixo expressament el tractament de les meves dades de salut per a aquestes finalitats.</label>
-        <label class="chkl"><input type="checkbox" id="cs-ai" ${editing?"checked disabled":""} required> Accepto que ${esc(AI.name)} (intel·ligència artificial) analitzi les meves dades per proposar-me entrenaments i pautes, sempre revisades pel meu entrenador.</label>
+        ${AI_ON?`<label class="chkl"><input type="checkbox" id="cs-ai" ${editing?"checked disabled":""} required> Accepto que ${esc(AI.name)} (intel·ligència artificial) analitzi les meves dades per proposar-me entrenaments i pautes, sempre revisades pel meu entrenador.</label>`:""}
         ${editing?"":`<button class="primary" id="cs-go" style="height:52px;font-size:17px">Acceptar i continuar</button>`}
         <button type="button" class="plain" id="cs-no">${editing?"Tornar":"No accepto"}</button>
         <p class="sub" id="cs-msg" style="min-height:20px"></p></form>`)) return;
     const msg=msgTo("cs-msg");
     $i("cs-no").onclick=()=>{ if(editing){hideLogin();return} msg("Sense el consentiment no es pot fer servir l'app. Pots tancar la sessió o acceptar-lo."); const b=$i("cs-no"); if(b.dataset.c){Q.signOut();return} b.dataset.c="1"; b.textContent="Tancar sessió"; };
     $i("cs-form").onsubmit=async ev=>{ev.preventDefault();
-      const adult=$i("cs-adult").checked, health=$i("cs-health").checked, ai=$i("cs-ai").checked;
-      if(!adult||!health||!ai){msg("Cal marcar les tres caselles per fer servir l'app");return}
+      const adult=$i("cs-adult").checked, health=$i("cs-health").checked, ai=AI_ON&&!!($i("cs-ai")&&$i("cs-ai").checked);
+      if(!adult||!health||(AI_ON&&!ai)){msg(AI_ON?"Cal marcar les tres caselles per fer servir l'app":"Cal marcar les dues caselles per fer servir l'app");return}
       $i("cs-go").disabled=true; msg("Desant…");
       try{
         if(cur){const r=await sb.from("consents").update({revoked_at:new Date().toISOString()}).eq("id",cur.id); if(r.error) throw r.error}

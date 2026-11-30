@@ -33,13 +33,15 @@ async function frpc(fn, body) {
 /* CONSENTIMENT OBLIGATORI (2026-11-23, CLIENTS_02, decisió de l'entrenador: el servei és de pagament).
    Surt a la pantalla de revisió, just abans d'«Enviar»: sense les 3 caselles el botó no s'activa.
    S'envia dins el payload (consent) amb la versió i l'hora. Sense IA: ELION està apagat. */
-const FCONSENT_VERSION = "form-v1-2026-11";
+const FCONSENT_VERSION = "form-v2-2026-11";
 const vCons = { adult: false, health: false, truth: false };
 window.vConsentOk = () => vCons.adult && vCons.health && vCons.truth;
 window.vConsentBlock = () => `<div class="card stack" style="gap:10px;font-size:14px;line-height:1.45">
   <b style="font-size:16px">${VT("Protecció de dades")}</b>
   <p style="margin:0">${VT("Responsable: Sergi Coma, entrenador personal. Les teves respostes, incloses les de salut, només serveixen per preparar-te la rutina i fer-ne el seguiment. No es venen ni es cedeixen a ningú.")}</p>
   <p style="margin:0">${VT("Es guarden a Supabase, amb servidors a la UE, mentre siguis client. Pots demanar veure-les, corregir-les o esborrar-les quan vulguis dient-ho al teu entrenador. Si creus que no es respecten els teus drets, pots reclamar a l'Agència Espanyola de Protecció de Dades (aepd.es).")}</p>
+  <p style="margin:0">${VT("Quan deixis el servei, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.")}</p>
+  <p style="margin:0">${VT("No és consell mèdic: la rutina no substitueix el criteri d'un metge. Si tens una lesió, una malaltia o dolor, consulta-ho abans amb un professional sanitari.")}</p>
   <p style="margin:0;color:var(--muted,#666)">${VT("Base legal: el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018).")}</p>
   ${[["adult", "Tinc 18 anys o més."],
      ["health", "Consenteixo expressament que el meu entrenador tracti les meves dades de salut per preparar-me la rutina i fer-ne el seguiment."],
@@ -55,6 +57,10 @@ const FCONSENT_ES = Object.assign({}, {
     "Se guardan en Supabase, con servidores en la UE, mientras seas cliente. Puedes pedir verlas, corregirlas o borrarlas cuando quieras diciéndoselo a tu entrenador. Si crees que no se respetan tus derechos, puedes reclamar a la Agencia Española de Protección de Datos (aepd.es).",
   "Base legal: el teu consentiment explícit (art. 6.1.a i 9.2.a RGPD i Llei orgànica 3/2018).":
     "Base legal: tu consentimiento explícito (art. 6.1.a y 9.2.a RGPD y Ley Orgánica 3/2018).",
+  "Quan deixis el servei, s'esborren en un termini màxim de 30 dies. Supabase (servidors a París) guarda les dades com a encarregat del tractament; la pàgina s'allotja a GitHub Pages, que no en guarda cap.":
+    "Cuando dejes el servicio, se borran en un plazo máximo de 30 días. Supabase (servidores en París) guarda los datos como encargado del tratamiento; la página se aloja en GitHub Pages, que no guarda ninguno.",
+  "No és consell mèdic: la rutina no substitueix el criteri d'un metge. Si tens una lesió, una malaltia o dolor, consulta-ho abans amb un professional sanitari.":
+    "No es consejo médico: la rutina no sustituye el criterio de un médico. Si tienes una lesión, una enfermedad o dolor, consúltalo antes con un profesional sanitario.",
   "Tinc 18 anys o més.": "Tengo 18 años o más.",
   "Consenteixo expressament que el meu entrenador tracti les meves dades de salut per preparar-me la rutina i fer-ne el seguiment.":
     "Consiento expresamente que mi entrenador trate mis datos de salud para prepararme la rutina y hacer su seguimiento.",

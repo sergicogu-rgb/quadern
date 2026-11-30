@@ -1,7 +1,8 @@
 /* NEXFORM · funciona sense connexió: guarda l'app i les llibreries al mòbil */
-const V="quadern-v42";
+const V="quadern-v43";
 const CORE=["./","index.html","store.js","coach.js","valoracio.js","senseapp.js","app.css","engage.js","evolution.js","exphotos.js","jo.js","splash.js","app.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png",
- "vendor/supabase-2.45.4.js","vendor/chart-4.4.1.umd.js"];
+ "vendor/supabase-2.45.4.js","vendor/chart-4.4.1.umd.js",
+ "vendor/inter/inter.css","vendor/inter/inter-normal-latin.woff2","vendor/inter/inter-normal-latin-ext.woff2","vendor/inter/inter-italic-latin.woff2","vendor/inter/inter-italic-latin-ext.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
