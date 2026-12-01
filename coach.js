@@ -356,9 +356,10 @@ async function coachSheetClick(b){
    Mateixos criteris que la pauta automàtica (gen_initial_diet v2, 2026-12-01; vegeu la migració pauta_automatica_v2):
    Despesa: Mifflin-St Jeor (Frankenfield 2005) × PAL del dia SENSE entrenament + entrenament (dies × minuts × 3,5 MET nets × kg / 7;
    Compendium, Ainsworth 2011). Ajust per fase: definició −20 % (fins a −10 % si cal per als hidrats), recomposició −10 %, volum +10 %.
-   Proteïna sobre el pes de referència (com a molt IMC 27): definició i recomposició 2,0 · volum 1,8 · manteniment 1,6 g/kg (Morton 2018; Helms 2014).
-   Greix 25 % (mínim 20 % i 0,6 g/kg); hidrats la resta, mínim 3 g/kg (Thomas 2016, ACSM; Kerksick 2018, ISSN). */
-const PHASE_ADJ={def:{k:-0.20,kmin:-0.10,p:2.0},rec:{k:-0.10,p:2.0},vol:{k:0.10,p:1.8},man:{k:0,p:1.6}};
+   v3 (criteri de les pautes de l'entrenador de Sergi): proteïna sobre el pes de referència (com a molt IMC 27):
+   definició i recomposició 1,8 · volum i manteniment 1,6 g/kg (Morton 2018). Greix 20 % (mínim 0,6 g/kg);
+   hidrats la resta, mínim 3,5 g/kg (Thomas 2016, ACSM; Kerksick 2018, ISSN). */
+const PHASE_ADJ={def:{k:-0.20,kmin:-0.10,p:1.8},rec:{k:-0.10,p:1.8},vol:{k:0.10,p:1.6},man:{k:0,p:1.6}};
 let pe=null;
 const blankMeal=n=>({name:"Àpat "+n,note:"",kcal:null,p:null,c:null,g:null,items:[{name:"",g:null}]});
 function peLoad(src,asNew){
@@ -375,9 +376,9 @@ function calcTargets(){
   const c=pe.calc, kg=num(c.kg), cm=num(c.cm), age=num(c.age), pal=num(c.pal); if(!kg||!cm||!age||!pal) return null;
   const ik=intakeDoc()||{}, days=Math.min(7,Math.max(0,num(c.days)??num(ik.days)??3)), mins=Math.min(120,Math.max(20,num(c.minutes)??num(ik.minutes)??60));
   const bmr=10*kg+6.25*cm-5*age+(c.sex==="d"?-161:5), ex=days*(mins/60)*3.5*kg/7, tdee=bmr*pal+ex, ph=PHASE_ADJ[phaseOf(pe.phase)];
-  const kref=Math.min(kg,Math.round(27*(cm/100)**2*10)/10), p=Math.round(kref*ph.p), cmin=Math.round(3*kref), gmin=Math.round(0.6*kref);
-  let adj=ph.k, kcal=Math.round(tdee*(1+adj)/10)*10, g=Math.round(kcal*0.25/9), cc=Math.round((kcal-p*4-g*9)/4);
-  if(cc<cmin){ g=Math.max(gmin,Math.round(kcal*0.20/9),Math.round((kcal-p*4-cmin*4)/9)); cc=Math.round((kcal-p*4-g*9)/4) }
+  const kref=Math.min(kg,Math.round(27*(cm/100)**2*10)/10), p=Math.round(kref*ph.p), cmin=Math.round(3.5*kref), gmin=Math.round(0.6*kref);
+  let adj=ph.k, kcal=Math.round(tdee*(1+adj)/10)*10, g=Math.max(gmin,Math.round(kcal*0.20/9)), cc=Math.round((kcal-p*4-g*9)/4);
+  if(cc<cmin){ g=Math.max(gmin,Math.round((kcal-p*4-cmin*4)/9)); cc=Math.round((kcal-p*4-g*9)/4) }
   const kmin=ph.kmin??ph.k; while(cc<cmin&&adj<kmin-1e-9){ adj=Math.round((adj+0.01)*100)/100; kcal=Math.round(tdee*(1+adj)/10)*10; cc=Math.round((kcal-p*4-g*9)/4) }
   return {bmr:Math.round(bmr),ex:Math.round(ex),tdee:Math.round(tdee),maint:null,kcal,p,c:Math.max(0,cc),g,adj};
 }
