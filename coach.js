@@ -51,10 +51,27 @@ async function loadOverview(){
   if(ovwBusy) return; ovwBusy=true;
   try{
     ovw=await QStore.rpc("coach_overview");
+    /* seguiment (2026-12-01): semàfor i progrés de càrregues; si falla, el panell surt igual */
+    try{ const f=await QStore.rpc("coach_followup"); const m={}; (f||[]).forEach(x=>m[x.id]=x); ovw.forEach(c=>c.fu=m[c.id]||null);
+      const rank={vermell:0,taronja:1,verd:2,gris:3}; ovw.sort((a,b)=>((rank[a.fu&&a.fu.status]??4)-(rank[b.fu&&b.fu.status]??4))||String(a.name||"").localeCompare(String(b.name||""),"ca")) }catch(e){}
     const {data}=await QStore.sb.from("invites").select("email,name,created_at,accepted_at").is("accepted_at",null).order("created_at",{ascending:false});
     ovwInv=data||[]; ovwErr=null;
   }catch(e){ovwErr=e.message}
   ovwBusy=false; if(cur==="clients") render();
+}
+const FU={vermell:["🔴","Cal parlar-hi","#d64545"],taronja:["🟠","Falla alguna sessió","#c77700"],verd:["🟢","Al dia","#1f9d55"],gris:["⚪","Sense registres a l'app","#8b97a6"]};
+function fuBlock(f){
+  if(!f) return "";
+  const [ic,t,col]=FU[f.status]||FU.gris;
+  let why=f.status==="gris"?"Encara no ha registrat cap entrenament (segueix el PDF?)."
+    :`Aquesta setmana: ${f.week_done} fetes${f.week_expected?` de ${f.week_expected} previstes fins ahir`:""}${f.missed?` · ${f.missed} fallada${f.missed>1?"s":""}`:""} · últim entrenament ${f.days_since===0?"avui":f.days_since===1?"ahir":"fa "+f.days_since+" dies"}.`;
+  const p=f.prog; let pr="";
+  if(p&&(p.up+p.same+p.down)>0){
+    pr=`<div class="sub" style="font-size:13px"><b>Càrregues (vs fa 3 setmanes):</b> ↑ ${p.up} · = ${p.same} · ↓ ${p.down}</div>`;
+    if(p.down_names&&p.down_names.length) pr+=`<div class="sub" style="font-size:13px">Baixen: ${p.down_names.map(esc).join(", ")}</div>`;
+    if(p.same_names&&p.same_names.length) pr+=`<div class="sub" style="font-size:13px">Estancats: ${p.same_names.map(esc).join(", ")}</div>`;
+  } else if(f.status!=="gris") pr=`<div class="sub" style="font-size:13px">Càrregues: encara no hi ha 3 setmanes de dades per comparar.</div>`;
+  return `<div class="stack" style="gap:4px;border-left:4px solid ${col};padding-left:10px"><div style="font-weight:700">${ic} ${t}</div><div class="sub" style="font-size:13px">${why}</div>${pr}</div>`;
 }
 const ago=iso=>{if(!iso) return "mai"; const d=Math.round((dt(todayISO())-dt(String(iso).slice(0,10)))/864e5); return d<=0?"avui":d===1?"ahir":"fa "+d+" dies"};
 function renderClients(){
@@ -77,10 +94,11 @@ function renderClients(){
   else if(!ovw.length) h+=`<div class="empty"><b>Encara no tens clients</b>Convida el primer amb el formulari de dalt.</div>`;
   else ovw.forEach(c=>{
     const con=QStore.consentOn; /* consentiment desactivat de moment: no se'n mostren les píndoles */
-    const cons=(con?(c.consent_at?`<span class="pill">RGPD ✓</span>`:`<span class="pill w">Consentiment pendent</span>`):"")+((c.consent_at||!con)&&!c.intake_done?`<span class="pill w">Valoració pendent</span>`:"")+(c.intake_alert?`<span class="pill w">Salut: revisar</span>`:"")+(c.proposals_pending?`<span class="pill" style="background:var(--accent);color:var(--accent-ink)">🤖 ${c.proposals_pending} per revisar</span>`:"")+(con&&c.consent_at&&!c.ai?`<span class="pill w">Falta acceptar IA</span>`:"")+(c.plan_pending?`<span class="pill" style="background:var(--warn,#c77700);color:#fff">🕒 Rutina per revisar${dueTxt(c.plan_due)}</span>`:"");
+    const cons=(con?(c.consent_at?`<span class="pill">RGPD ✓</span>`:`<span class="pill w">Consentiment pendent</span>`):"")+((c.consent_at||!con)&&!c.intake_done?`<span class="pill w">Valoració pendent</span>`:"")+(c.intake_alert?`<span class="pill w">Salut: revisar</span>`:"")+(c.proposals_pending?`<span class="pill" style="background:var(--accent);color:var(--accent-ink)">🤖 ${c.proposals_pending} per revisar</span>`:"")+(con&&QStore.aiOn&&c.consent_at&&!c.ai?`<span class="pill w">Falta acceptar IA</span>`:"")+(c.plan_pending?`<span class="pill" style="background:var(--warn,#c77700);color:#fff">🕒 Rutina per revisar${dueTxt(c.plan_due)}</span>`:"");
     h+=`<article class="card stack"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
       <div style="min-width:0"><h3 style="margin:0">${esc(c.name||c.email)}</h3><div class="sub" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(c.email||"")}</div></div>
       <div class="ph" style="justify-content:flex-end">${cons}</div></div>
+      ${fuBlock(c.fu)}
       <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="tile"><div class="lbl">Sessions 7 d</div><div class="v">${c.sessions_7d||0}</div></div>
         <div class="tile"><div class="lbl">Pes</div><div class="v">${c.last_weight!=null?fn(+c.last_weight,1):"–"}<small> kg</small></div></div>
 </div>
