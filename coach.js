@@ -386,13 +386,16 @@ function renderPauta(){
       ${list.map(p=>`<tr><td class="num">${esc(fdate(p.from,{day:"numeric",month:"short",year:"2-digit"}))}</td><td>${esc(p.title||p.phase||"")}${p===activePauta()?' <span class="pill">Activa</span>':""}</td><td class="r num">${fn((p.targets||{}).kcal,0)}</td>
         <td class="r" style="white-space:nowrap"><button class="plain" data-pedit="${esc(p.id)}">Editar</button><button class="plain" data-pdup="${esc(p.id)}">Duplicar</button></td></tr>`).join("")}</tbody></table></div>`
       :`<div class="empty"><b>Encara no hi ha cap pauta</b>Crea'n una nova o parteix d'una altra.</div>`}
-      <div class="btns"><button class="primary" id="pe-new">Nova pauta</button><button id="pe-from">Partir d'una altra pauta…</button></div></div>`;
+      ${CV()?`<div class="card stack" style="gap:8px"><b>⚡ Pauta automàtica</b><span class="sub" style="font-size:13px">Amb el patró de la teva pauta (pa, pernil, arròs, pollastre, civada, whey, oli i fruita, amb equivalències) i les kcal i macros de la seva valoració i el seu pes. Després només has de revisar els avisos d'al·lèrgies i aliments que no menja.</span><button class="primary" id="pe-auto">Generar la pauta automàtica</button></div>`:""}
+      <div class="btns"><button class="${CV()?"":"primary"}" id="pe-new">Nova pauta en blanc</button><button id="pe-from">Partir d'una altra pauta…</button></div></div>`;
     return;
   }
   const t=pe.targets, r=calcTargets();
   const sum=pe.meals.reduce((a,m)=>({kcal:a.kcal+(num(m.kcal)||0),p:a.p+(num(m.p)||0),c:a.c+(num(m.c)||0),g:a.g+(num(m.g)||0)}),{kcal:0,p:0,c:0,g:0});
   const tk=(num(t.p)||0)*4+(num(t.c)||0)*4+(num(t.g)||0)*9;
+  const fl=(pe.extra&&pe.extra.flags)||[];
   el.innerHTML=`<div class="stack"><div class="vhead"><span class="lbl">${pe.editing?"Editant":"Pauta nova"}</span><h1>${esc(pe.title||"Pauta")}</h1></div>
+    ${fl.length?`<div class="card stack" style="gap:6px;border:1.5px solid var(--warn,#c77700)"><b>⚠️ Revisa abans de desar</b>${fl.map(f=>`<span class="sub" style="font-size:14px">• ${esc(f)}</span>`).join("")}<span class="sub" style="font-size:13px">Treu o canvia els aliments que toqui i desa. En desar, aquests avisos desapareixen.</span></div>`:""}
     <div class="card stack">
       <div class="row"><label class="f"><span class="lbl">Des del</span><input type="date" data-pe="from" value="${esc(pe.from)}"></label>
         <label class="f"><span class="lbl">Fase</span><select data-pe="phase">${["Definició","Recomposició","Volum net","Manteniment"].map(x=>`<option ${pe.phase===x?"selected":""}>${x}</option>`).join("")}</select></label></div>
@@ -441,6 +444,12 @@ document.addEventListener("click",async e=>{
   if(b.dataset.pedit){peLoad(S.nutrition.find(x=>x.id===b.dataset.pedit),false); if(pe) pe.editing=b.dataset.pedit; render(); window.scrollTo(0,0); return}
   if(b.dataset.pdup){peLoad(S.nutrition.find(x=>x.id===b.dataset.pdup),true); render(); window.scrollTo(0,0); return}
   if(b.id==="pe-new"){peLoad({},true); pe.title=""; render(); return}
+  if(b.id==="pe-auto"){ if(!CV()) return; b.disabled=true; b.textContent="Generant…";
+    try{ const r=await QStore.rpc("coach_gen_diet",{client:QStore.viewing.id}); await QStore.sync();
+      const d=S.nutrition.find(x=>x.id===r.id);
+      if(d){ peLoad(d,false); pe.editing=r.id; render(); window.scrollTo(0,0) } else render();
+      toast(r.flags&&r.flags.length?"Pauta creada: revisa els avisos":"Pauta creada");
+    }catch(err){ b.disabled=false; b.textContent="Generar la pauta automàtica"; toast("No s'ha pogut: "+(err.message||err)) } return }
   if(b.id==="pe-from"){ if(ovw==null&&IS_COACH()) await loadOverview(); openSheet("ptcopy"); return}
   if(!pe) return;
   if(b.id==="pe-apply"){const r=calcTargets(); if(r){pe.targets={kcal:r.kcal,p:r.p,c:r.c,g:r.g}} renderPauta(); return}
@@ -457,6 +466,7 @@ document.addEventListener("click",async e=>{
       targets:{kcal:T.kcal,p:T.p,c:T.c,g:T.g},meals,calc:pe.calc,
       supplements:pe.supTxt.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf(":");return k>0?{name:l.slice(0,k).trim(),txt:l.slice(k+1).trim()}:{name:l,txt:""}}),
       tips:pe.tipsTxt.split("\n").map(l=>l.trim()).filter(Boolean),updatedAt:new Date().toISOString()};
+    delete doc.flags; /* l'entrenador ja ha revisat els avisos de la pauta automàtica */
     const id="pauta-"+pe.from;
     try{ b.disabled=true;
       if(pe.editing&&pe.editing!==id) await db.collection("nutrition").doc(pe.editing).delete();
