@@ -1,5 +1,5 @@
 /* NEXFORM · funciona sense connexió: guarda l'app i les llibreries al mòbil */
-const V="quadern-v48";
+const V="quadern-v49";
 const CORE=["./","index.html","store.js","coach.js","valoracio.js","senseapp.js","app.css","engage.js","evolution.js","exphotos.js","jo.js","splash.js","app.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png",
  "vendor/supabase-2.45.4.js","vendor/chart-4.4.1.umd.js",
  "vendor/inter/inter.css","vendor/inter/inter-normal-latin.woff2","vendor/inter/inter-normal-latin-ext.woff2","vendor/inter/inter-italic-latin.woff2","vendor/inter/inter-italic-latin-ext.woff2"];

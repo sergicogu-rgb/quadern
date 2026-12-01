@@ -353,11 +353,12 @@ async function coachSheetClick(b){
 }
 
 /* ---------- EDITOR DE PAUTES amb calculadora ----------
-   Despesa: Mifflin-St Jeor (Frankenfield et al. 2005) × nivell d'activitat (PAL).
-   Ajust per fase: definició −20 %, recomposició −10 %, volum net +10 %.
-   Proteïna g/kg: definició 2,2 · recomposició 2,0 · volum i manteniment 1,8 (Morton et al. 2018; Helms et al. 2014).
-   Greix 0,8 g/kg (mínim un 20 % de les kcal); hidrats, la resta. */
-const PHASE_ADJ={def:{k:-0.20,p:2.2},rec:{k:-0.10,p:2.0},vol:{k:0.10,p:1.8},man:{k:0,p:1.8}};
+   Mateixos criteris que la pauta automàtica (gen_initial_diet v2, 2026-12-01; vegeu la migració pauta_automatica_v2):
+   Despesa: Mifflin-St Jeor (Frankenfield 2005) × PAL del dia SENSE entrenament + entrenament (dies × minuts × 3,5 MET nets × kg / 7;
+   Compendium, Ainsworth 2011). Ajust per fase: definició −20 % (fins a −10 % si cal per als hidrats), recomposició −10 %, volum +10 %.
+   Proteïna sobre el pes de referència (com a molt IMC 27): definició i recomposició 2,0 · volum 1,8 · manteniment 1,6 g/kg (Morton 2018; Helms 2014).
+   Greix 25 % (mínim 20 % i 0,6 g/kg); hidrats la resta, mínim 3 g/kg (Thomas 2016, ACSM; Kerksick 2018, ISSN). */
+const PHASE_ADJ={def:{k:-0.20,kmin:-0.10,p:2.0},rec:{k:-0.10,p:2.0},vol:{k:0.10,p:1.8},man:{k:0,p:1.6}};
 let pe=null;
 const blankMeal=n=>({name:"Àpat "+n,note:"",kcal:null,p:null,c:null,g:null,items:[{name:"",g:null}]});
 function peLoad(src,asNew){
@@ -372,10 +373,13 @@ function peLoad(src,asNew){
 }
 function calcTargets(){
   const c=pe.calc, kg=num(c.kg), cm=num(c.cm), age=num(c.age), pal=num(c.pal); if(!kg||!cm||!age||!pal) return null;
-  const bmr=10*kg+6.25*cm-5*age+(c.sex==="d"?-161:5), tdee=bmr*pal, ph=PHASE_ADJ[phaseOf(pe.phase)];
-  const base=tdee;
-  const kcal=Math.round(base*(1+ph.k)/10)*10, p=Math.round(kg*ph.p), g=Math.max(Math.round(kg*0.8),Math.round(kcal*0.2/9)), cc=Math.max(0,Math.round((kcal-p*4-g*9)/4));
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),maint:null,kcal,p,c:cc,g};
+  const ik=intakeDoc()||{}, days=Math.min(7,Math.max(0,num(c.days)??num(ik.days)??3)), mins=Math.min(120,Math.max(20,num(c.minutes)??num(ik.minutes)??60));
+  const bmr=10*kg+6.25*cm-5*age+(c.sex==="d"?-161:5), ex=days*(mins/60)*3.5*kg/7, tdee=bmr*pal+ex, ph=PHASE_ADJ[phaseOf(pe.phase)];
+  const kref=Math.min(kg,Math.round(27*(cm/100)**2*10)/10), p=Math.round(kref*ph.p), cmin=Math.round(3*kref), gmin=Math.round(0.6*kref);
+  let adj=ph.k, kcal=Math.round(tdee*(1+adj)/10)*10, g=Math.round(kcal*0.25/9), cc=Math.round((kcal-p*4-g*9)/4);
+  if(cc<cmin){ g=Math.max(gmin,Math.round(kcal*0.20/9),Math.round((kcal-p*4-cmin*4)/9)); cc=Math.round((kcal-p*4-g*9)/4) }
+  const kmin=ph.kmin??ph.k; while(cc<cmin&&adj<kmin-1e-9){ adj=Math.round((adj+0.01)*100)/100; kcal=Math.round(tdee*(1+adj)/10)*10; cc=Math.round((kcal-p*4-g*9)/4) }
+  return {bmr:Math.round(bmr),ex:Math.round(ex),tdee:Math.round(tdee),maint:null,kcal,p,c:Math.max(0,cc),g,adj};
 }
 function renderPauta(){
   const el=$("#v-pauta");
@@ -407,7 +411,7 @@ function renderPauta(){
       <div class="row"><label class="f"><span class="lbl">Alçada (cm)</span><input data-pc="cm" inputmode="numeric" value="${esc(pe.calc.cm??"")}"></label>
         <label class="f"><span class="lbl">Pes (kg)</span><input data-pc="kg" inputmode="decimal" value="${esc(fin(pe.calc.kg))}"></label></div>
       <label class="f"><span class="lbl">Activitat (total del dia, entrenament inclòs)</span><select data-pc="pal">${[[1.4,"Sedentari + 3-4 entrenaments (1,4)"],[1.55,"Moderat · 7-10k passos + entrenament (1,55)"],[1.7,"Actiu · feina de peu o >10k passos (1,7)"],[1.85,"Molt actiu · feina física (1,85)"]].map(([v,l])=>`<option value="${v}" ${+pe.calc.pal===v?"selected":""}>${l}</option>`).join("")}</select></label>
-      ${r?`<div class="sub num">Metabolisme basal ${fn(r.bmr,0)} · despesa estimada ${fn(r.tdee,0)} kcal${r.maint?" · real "+fn(r.maint,0):""}</div>
+      ${r?`<div class="sub num">Metabolisme basal ${fn(r.bmr,0)} · entrenament +${fn(r.ex,0)} · despesa estimada ${fn(r.tdee,0)} kcal · ajust ${r.adj>0?"+":""}${fn(r.adj*100,0)} %${r.maint?" · real "+fn(r.maint,0):""}</div>
         <div class="sub num"><b>Proposta ${esc(pe.phase.toLowerCase())}: ${fn(r.kcal,0)} kcal · P ${r.p} · HC ${r.c} · G ${r.g}</b></div>
         <button type="button" id="pe-apply">Aplicar la proposta</button>`:`<div class="sub">Omple sexe, edat, alçada, pes i activitat.</div>`}
       <p class="sub" style="font-size:12px">És un punt de partida: la fórmula pot errar un ±10 %. Després de 2-3 setmanes de registre, ajusta amb el pes real (unes ±150 kcal).</p></div></details>
