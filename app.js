@@ -446,7 +446,9 @@ function drawSheet(){
   if(sheetKind==="acc"){ pushUI(); mfaUI(); }
 }
 /* Verificació en dos passos de l'entrenador (2026-12-01, CLIENTS_06) */
-let mfaNew=null;
+/* l'alta a mig fer es guarda 15 min: en tocar «Afegir a l'app de codis» l'iPhone surt de l'app i, en tornar, pot recarregar-la */
+let mfaNew=(()=>{try{const m=JSON.parse(localStorage.getItem("q_mfa_new")||"null");return m&&Date.now()-m.t<9e5?m:null}catch(e){return null}})();
+const mfaKeep=m=>{mfaNew=m; try{m?localStorage.setItem("q_mfa_new",JSON.stringify({...m,t:Date.now()})):localStorage.removeItem("q_mfa_new")}catch(e){}};
 async function mfaUI(){
   const el=$("#acc-mfa"); if(!el) return;
   if(mfaNew){ el.innerHTML=`<b>🔐 Activar la verificació en dos passos</b>
@@ -483,10 +485,10 @@ $("#scrim").addEventListener("click",async e=>{
         else { await P.enable(); await P.test(); toast("Notificacions activades") } }
       catch(err){ toast(err.message==="denied"?"Bloquejades: activa-les a Ajustos":"No s'ha pogut: "+(err.message||err)) }
       b.disabled=false; pushUI(); return;
-    case "mfa-go": b.disabled=true; try{ mfaNew=await QStore.mfa.enroll() }catch(err){ toast("No s'ha pogut: "+(err.message||err)) } b.disabled=false; mfaUI(); return;
-    case "mfa-cancel": mfaNew=null; mfaUI(); return;
+    case "mfa-go": b.disabled=true; try{ mfaKeep(await QStore.mfa.enroll()) }catch(err){ toast("No s'ha pogut: "+(err.message||err)) } b.disabled=false; mfaUI(); return;
+    case "mfa-cancel": mfaKeep(null); mfaUI(); return;
     case "mfa-ok":{ const code=($("#mfa-code").value||"").replace(/\D/g,""); if(code.length!==6){toast("Han de ser 6 xifres");return}
-      b.disabled=true; try{ await QStore.mfa.verify(mfaNew.id,code); mfaNew=null; toast("Verificació en dos passos activada") }
+      b.disabled=true; try{ await QStore.mfa.verify(mfaNew.id,code); mfaKeep(null); toast("Verificació en dos passos activada") }
       catch(err){ toast(/invalid|expired/i.test(err.message||"")?"Codi incorrecte o caducat: prova amb el següent":"No s'ha pogut: "+(err.message||err)) }
       b.disabled=false; mfaUI(); return }
     case "acc-exp": await exportData(b); return;
