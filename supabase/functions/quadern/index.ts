@@ -25,6 +25,9 @@ Deno.serve(async (req) => {
 
     if (body.action === "invite") {
       if (me?.role !== "coach") return json({ error: "Només l'entrenador pot convidar" }, 403);
+      // verificació en dos passos (2026-12-01): si l'entrenador la té activada, cal haver posat el codi
+      const { data: aalOk } = await asUser.rpc("coach_aal_ok");
+      if (aalOk !== true) return json({ error: "Cal el codi de verificació en dos passos" }, 403);
       const email = String(body.email || "").trim().toLowerCase();
       const name = String(body.name || "").trim().slice(0, 80) || email.split("@")[0];
       const share = body.share === true; // només genera l'enllaç (per WhatsApp), sense enviar correu

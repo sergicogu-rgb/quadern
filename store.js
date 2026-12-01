@@ -212,6 +212,7 @@
     clearBadge();
     if(needPassword){showPassword();return}
     try{await loadProfile()}catch(e){Q.profile=L.get("q_profile",null);Q.consent=L.get("q_consent",null)}
+    if(Q.profile&&Q.profile.role==="coach"&&await needAal2()){showMfa();return}
     if(gate()) return;
     hideLogin();
     await Promise.race([Q.sync(),new Promise(r=>setTimeout(r,5000))]);
@@ -291,6 +292,37 @@
       needPassword=false; history.replaceState(null,"",APP_URL);
       const {data:s}=await sb.auth.getSession(); Q.uid=null; onSession(s.session)};
   }
+  /* Verificació en dos passos de l'entrenador (2026-12-01, CLIENTS_06): si té el codi activat i la sessió
+     encara no l'ha posat (aal1), la base de dades no li deixa veure cap client: es demana el codi aquí. */
+  async function needAal2(){ try{ const {data}=await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!data&&data.nextLevel==="aal2"&&data.currentLevel!=="aal2" }catch(e){ return false } }
+  function showMfa(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",showMfa,{once:true});return}
+    if(!screen(`<h1>Codi de verificació</h1>
+      <p class="sub">Obre l'app de codis (Contrasenyes de l'iPhone, Google o Microsoft Authenticator) i escriu el codi de 6 xifres de NEXFORM.</p>
+      <form id="mf-form" class="stack">
+        <label class="f"><span class="lbl">Codi</span><input id="mf-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button class="primary" id="mf-go" style="height:52px;font-size:17px">Entrar</button>
+        <p class="sub" id="mf-msg" style="min-height:20px"></p>
+        <button type="button" class="plain" id="mf-out" style="font-size:13px">Tancar sessió</button></form>`)) return;
+    const msg=msgTo("mf-msg");
+    $i("mf-out").onclick=()=>Q.signOut();
+    $i("mf-form").onsubmit=async ev=>{ev.preventDefault(); const code=$i("mf-code").value.replace(/\D/g,"");
+      if(code.length!==6){msg("Han de ser 6 xifres");return}
+      $i("mf-go").disabled=true; msg("Comprovant…");
+      try{ const {data:l,error:e1}=await sb.auth.mfa.listFactors(); if(e1) throw e1;
+        const f=(l.totp||[])[0]; if(!f) throw new Error("No hi ha cap codi activat en aquest compte");
+        const {error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code}); if(error) throw error;
+        location.reload();
+      }catch(e){ msg(/invalid|expired/i.test(e.message||"")?"Codi incorrecte o caducat. Torna-ho a provar amb el codi nou.":"No s'ha pogut: "+(e.message||e)); $i("mf-go").disabled=false; $i("mf-code").value="" }};
+  }
+  Q.mfa={
+    async status(){ const {data,error}=await sb.auth.mfa.listFactors(); if(error) throw error; return (data.totp||[]).length?"on":"off" },
+    async enroll(){ const {data:l}=await sb.auth.mfa.listFactors();
+      for(const f of ((l&&l.all)||[]).filter(f=>f.status!=="verified")) await sb.auth.mfa.unenroll({factorId:f.id}).catch(()=>{});
+      const {data,error}=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"NEXFORM "+new Date().toISOString().slice(0,10)}); if(error) throw error;
+      return {id:data.id,qr:data.totp.qr_code,secret:data.totp.secret,uri:data.totp.uri} },
+    async verify(id,code){ const {error}=await sb.auth.mfa.challengeAndVerify({factorId:id,code}); if(error) throw error }
+  };
   function showNoCoach(){
     if(!document.body){document.addEventListener("DOMContentLoaded",showNoCoach,{once:true});return}
     if(!screen(`<h1>Compte sense entrenador</h1><p class="sub">Aquesta app funciona per invitació. Demana al teu entrenador que et convidi amb aquest correu: <b>${esc(Q.email||"")}</b>.</p>

@@ -437,12 +437,30 @@ function drawSheet(){
   else if(sheetKind==="acc"){ const Q=window.QStore;
     h+=`<h3>Compte i dades</h3>${Q?`<p class="sub">${esc(Q.email||"")}<br>${Q.pendingCount()?"⏳ "+Q.pendingCount()+" canvis pendents de pujar":"✓ Tot sincronitzat"}</p>`:""}
       ${Q&&Q.push?`<div id="acc-push" class="sub" style="margin:4px 0 10px">…</div>`:""}
+      ${Q&&Q.mfa&&IS_COACH()&&!CV()?`<div id="acc-mfa" class="card stack" style="gap:8px;margin:0 0 10px"><span class="sub">Verificació en dos passos…</span></div>`:""}
       <div class="btns">${Q&&Q.push?`<button id="acc-notif" class="primary" hidden>🔔 Activar notificacions</button>`:""}${Q?`<button id="acc-sync">Sincronitzar ara</button>`:""}<button id="acc-exp">Descarregar còpia de seguretat</button>
       ${Q?`${IS_CLIENT()?"":`<button id="acc-imp">Importar una còpia</button>`}${accExtra()}<button class="danger" id="acc-out">Tancar sessió</button>`:""}<button id="sh-close">Tancar</button></div>
       <p class="sub" style="font-size:13px">La còpia és un fitxer amb totes les teves dades (sessions, rutines, pes i nutrició).</p>`;
   }
   sh.innerHTML=h;
-  if(sheetKind==="acc") pushUI();
+  if(sheetKind==="acc"){ pushUI(); mfaUI(); }
+}
+/* Verificació en dos passos de l'entrenador (2026-12-01, CLIENTS_06) */
+let mfaNew=null;
+async function mfaUI(){
+  const el=$("#acc-mfa"); if(!el) return;
+  if(mfaNew){ el.innerHTML=`<b>🔐 Activar la verificació en dos passos</b>
+    <span class="sub">1. Toca el botó per afegir NEXFORM a l'app de codis d'aquest mòbil (o escaneja el QR des d'un altre aparell).</span>
+    <a class="go" href="${esc(mfaNew.uri)}" style="display:block;text-align:center;padding:12px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none">Afegir a l'app de codis</a>
+    <img src="${esc(mfaNew.qr)}" alt="Codi QR de la verificació" style="width:180px;height:180px;background:#fff;padding:8px;border-radius:12px;align-self:center">
+    <span class="sub" style="font-size:13px">Clau per escriure-la a mà o guardar-la com a còpia: <b style="font-family:ui-monospace,monospace;word-break:break-all;user-select:all">${esc(mfaNew.secret)}</b></span>
+    <span class="sub">2. Escriu el codi de 6 xifres que et dona l'app:</span>
+    <label class="f"><span class="lbl">Codi</span><input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <div class="btns" style="margin:0"><button id="mfa-ok" class="primary">Confirmar</button><button id="mfa-cancel">Ara no</button></div>`; return }
+  try{ const st=await QStore.mfa.status();
+    el.innerHTML=st==="on"?`<b>🔐 Verificació en dos passos activada</b><span class="sub">Quan entris en un mòbil o navegador nou, l'app et demanarà el codi de 6 xifres. Sense el codi, ningú pot veure les dades dels clients.</span>`
+      :`<b>🔐 Verificació en dos passos</b><span class="sub">Protegeix les dades dels clients: a més de la contrasenya, caldrà un codi de 6 xifres de l'app de codis del mòbil. Guarda la clau com a còpia: si perds el mòbil, sense ella no podràs entrar a les dades dels clients.</span><button id="mfa-go" class="primary">Activar</button>`;
+  }catch(e){ el.innerHTML=`<span class="sub">No s'ha pogut consultar la verificació en dos passos (cal connexió).</span>` }
 }
 async function pushUI(){
   const P=window.QStore&&window.QStore.push, el=$("#acc-push"), b=$("#acc-notif"); if(!P||!el) return;
@@ -465,6 +483,12 @@ $("#scrim").addEventListener("click",async e=>{
         else { await P.enable(); await P.test(); toast("Notificacions activades") } }
       catch(err){ toast(err.message==="denied"?"Bloquejades: activa-les a Ajustos":"No s'ha pogut: "+(err.message||err)) }
       b.disabled=false; pushUI(); return;
+    case "mfa-go": b.disabled=true; try{ mfaNew=await QStore.mfa.enroll() }catch(err){ toast("No s'ha pogut: "+(err.message||err)) } b.disabled=false; mfaUI(); return;
+    case "mfa-cancel": mfaNew=null; mfaUI(); return;
+    case "mfa-ok":{ const code=($("#mfa-code").value||"").replace(/\D/g,""); if(code.length!==6){toast("Han de ser 6 xifres");return}
+      b.disabled=true; try{ await QStore.mfa.verify(mfaNew.id,code); mfaNew=null; toast("Verificació en dos passos activada") }
+      catch(err){ toast(/invalid|expired/i.test(err.message||"")?"Codi incorrecte o caducat: prova amb el següent":"No s'ha pogut: "+(err.message||err)) }
+      b.disabled=false; mfaUI(); return }
     case "acc-exp": await exportData(b); return;
     case "acc-imp": $("#imp-in").click(); return;
     case "sh-save": draft.notes=$("#sh-notes").value; await saveSession(b); return;
