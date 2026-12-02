@@ -641,7 +641,7 @@ function drawBW(list){
   wchart=new Chart(cv,{type:"line",data:{labels:list.map(x=>fdate(x.date,{day:"numeric",month:"short"})),datasets:[
     {label:"Mitjana 7 dies",data:ma,borderColor:tk("--accent"),fill:false,tension:.3,pointRadius:0,borderWidth:3},
     {label:"Pes diari",data:list.map(x=>x.kg),borderColor:"transparent",backgroundColor:tk("--muted"),showLine:false,pointRadius:3}]},
-    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+    options:{maintainAspectRatio:false,resizeDelay:200,interaction:{mode:"index",intersect:false},
       plugins:{legend:{labels:{color:tk("--muted"),boxWidth:12}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fn(c.parsed.y,2)} kg`}}},
       scales:{x:{ticks:{color:tk("--muted"),maxRotation:0,autoSkip:true},grid:{display:false}},y:{ticks:{color:tk("--muted")},grid:{color:tk("--line")}}}}});
 }
@@ -696,7 +696,7 @@ function renderProgDetail(el){
   chart=new Chart(cv,{type:"line",data:{labels:H.map(x=>fdate(x.date,{day:"numeric",month:"short"})),datasets:[
     {label:"1RM estimat",data:H.map(x=>+x.e1.toFixed(1)),borderColor:tk("--accent"),backgroundColor:tk("--accent-soft"),fill:true,tension:.25,pointRadius:H.map((_,i)=>i===H.length-1?5:3),pointBackgroundColor:tk("--accent"),borderWidth:3},
     {label:"kg màxim",data:H.map(x=>x.top),borderColor:tk("--muted"),borderDash:[5,4],pointRadius:2,pointBackgroundColor:tk("--muted"),fill:false,tension:.25,borderWidth:1.5}]},
-    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+    options:{maintainAspectRatio:false,resizeDelay:200,interaction:{mode:"index",intersect:false},
       plugins:{legend:{labels:{color:tk("--muted"),boxWidth:12}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fn(c.parsed.y)} kg`}}},
       scales:{x:{ticks:{color:tk("--muted"),maxRotation:0,autoSkip:true},grid:{display:false}},y:{ticks:{color:tk("--muted")},grid:{color:tk("--line")}}}}});
 }
