@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 const OUT = "dist";
 const SKIP = new Set([".git", ".github", "node_modules", OUT, "supabase", "emails", "README.md",
-  "build.mjs", "package.json", "package-lock.json", ".gitignore", ".nojekyll", "LICENSE"]);
+  "build.mjs", "package.json", "package-lock.json", ".gitignore", ".nojekyll", "LICENSE", "wrangler.jsonc"]);
 const MINIFY = process.env.MINIFY !== "0";
 const esbuild = MINIFY ? await import("esbuild") : null;
 

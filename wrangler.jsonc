@@ -1,0 +1,7 @@
+// Pla B (2026-12-02): publicar la web com a Worker amb fitxers estàtics si Cloudflare no ofereix la via de Pages.
+// Cloudflare fa `npm run build` (surt dist/) i després `npx wrangler deploy`, que puja dist/.
+{
+  "name": "nexform",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
