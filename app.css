@@ -1,22 +1,24 @@
-/* NEXFORM · estils de l'app (abans dins d'index.html). Els fa servir també formulari.html. */
+/* NEXTUM · estils de l'app (abans dins d'index.html). Els fa servir també formulari.html. */
 /* Layout: app mòbil fosca d'una columna. Inici amb la rutina del dia; mode sessió amb un exercici cada vegada i barra d'accions fixa a baix */
 :root{
-  --bg:#07090D; --surface:#121821; --raise:#1B2330; --fg:#EDF2F7; --muted:#8B97A6; --line:#263040;
-  --accent:#C8FF2E; --accent-2:#22E3D2; --accent-ink:#07090D; --accent-soft:#1E2A0E;
-  --grad:linear-gradient(135deg,#C8FF2E 0%,#22E3D2 100%);
+  /* Paleta NEXTUM "Volt Night" (2026-12-03): Night Deep, Volt Night, Cloud, Titanium, Mindaro, Blue Mist */
+  --bg:#0B0F15; --surface:#121821; --raise:#1B2330; --fg:#F2F4F6; --muted:#8F9399; --line:#263040;
+  --accent:#D7FF4F; --accent-2:#7FAAC8; --accent-ink:#121821; --accent-soft:#232C10;
+  --grad:linear-gradient(135deg,#D7FF4F 0%,#7FAAC8 100%);
   --good:#3ecf8e; --good-ink:#06281a; --good-soft:#11291f; --warn:#FFB23F; --warn-soft:#30250f; --bad:#FF4F64; --bad-soft:#341619;
-  --logo-n:#C8FF2E; --logo-s:#22E3D2; --cta:var(--grad); --cta-ink:#07090D;
+  --logo-n:#F2F4F6; --logo-s:#D7FF4F; --cta:#D7FF4F; --cta-ink:#121821;
   --display:"Inter","Inter Display",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --title:"Archivo","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
-  --bg:#F2F4F6; --surface:#ffffff; --raise:#E9EDF1; --fg:#0B1016; --muted:#556170; --line:#DCE1E7;
-  --accent:#4D7A00; --accent-2:#007A70; --accent-ink:#ffffff; --accent-soft:#E8F3D2; --grad:linear-gradient(135deg,#4D7A00 0%,#007A70 100%); --logo-n:#0B1016; --logo-s:#007A70; --cta:linear-gradient(135deg,#C8FF2E 0%,#A6F01C 100%); --cta-ink:#07090D;
+  --bg:#F2F4F6; --surface:#ffffff; --raise:#E9EDF1; --fg:#121821; --muted:#5B6470; --line:#DCE1E7;
+  --accent:#4D7A00; --accent-2:#3E6A8A; --accent-ink:#ffffff; --accent-soft:#E8F3D2; --grad:linear-gradient(135deg,#4D7A00 0%,#3E6A8A 100%); --logo-n:#121821; --logo-s:#4D7A00; --cta:#D7FF4F; --cta-ink:#121821;
   --good:#13804f; --good-ink:#ffffff; --good-soft:#dcf3e7; --warn:#9a5b00; --warn-soft:#fbeed6; --bad:#c62828; --bad-soft:#fde3e3; color-scheme:light }}
 :root[data-theme="light"]{
-  --bg:#F2F4F6; --surface:#ffffff; --raise:#E9EDF1; --fg:#0B1016; --muted:#556170; --line:#DCE1E7;
-  --accent:#4D7A00; --accent-2:#007A70; --accent-ink:#ffffff; --accent-soft:#E8F3D2; --grad:linear-gradient(135deg,#4D7A00 0%,#007A70 100%); --logo-n:#0B1016; --logo-s:#007A70; --cta:linear-gradient(135deg,#C8FF2E 0%,#A6F01C 100%); --cta-ink:#07090D;
+  --bg:#F2F4F6; --surface:#ffffff; --raise:#E9EDF1; --fg:#121821; --muted:#5B6470; --line:#DCE1E7;
+  --accent:#4D7A00; --accent-2:#3E6A8A; --accent-ink:#ffffff; --accent-soft:#E8F3D2; --grad:linear-gradient(135deg,#4D7A00 0%,#3E6A8A 100%); --logo-n:#121821; --logo-s:#4D7A00; --cta:#D7FF4F; --cta-ink:#121821;
   --good:#13804f; --good-ink:#ffffff; --good-soft:#dcf3e7; --warn:#9a5b00; --warn-soft:#fbeed6; --bad:#c62828; --bad-soft:#fde3e3; color-scheme:light }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -25,7 +27,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px
   padding-block:0 calc(104px + env(safe-area-inset-bottom,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:640px;margin:0 auto}
-h1,h2,h3{font-family:var(--display);margin:0;line-height:1.02;text-wrap:balance}
+h1,h2,h3{font-family:var(--title);font-style:italic;font-stretch:88%;margin:0;line-height:1.02;text-wrap:balance}
 h1{font-size:40px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
 h1 em,h2 em,.em{font-style:italic;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
 body{background-image:radial-gradient(120% 60% at 100% 0%,color-mix(in srgb,var(--accent) 14%,transparent) 0%,transparent 60%);background-attachment:fixed}
@@ -441,7 +443,7 @@ body.cv .top .brand{font-size:18px}
 .v-d{background:var(--raise);color:var(--fg)}.v-i{background:var(--accent-soft);color:var(--accent)}.v-f{background:var(--warn-soft);color:var(--warn)}
 /* Tipografia 2026-11: Inter (Rasmus Andersson) en tota l'app. Títols en minúscula amb tracking negatiu i accent en cursiva amb degradat. */
 body{font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased;font-size:16px;letter-spacing:-.006em}
-h1,h2,h3{letter-spacing:-.035em;text-transform:none!important;font-weight:800}
+h1,h2,h3{letter-spacing:-.01em;text-transform:none!important;font-weight:800}
 h1{font-size:38px;line-height:1.02} h2{font-size:30px} h3{font-size:19px;letter-spacing:-.02em}
 .hello h1{font-size:42px!important;line-height:1}
 h1 em,h2 em,.em{font-weight:800;letter-spacing:-.04em}
@@ -459,3 +461,8 @@ button.go{font-family:var(--body)!important;text-transform:none!important;letter
 .plist .k{font-family:var(--body);font-size:14px;font-weight:600}
 .plist .nm{font-size:15.5px;letter-spacing:-.01em}
 #tabs a{letter-spacing:.02em}
+
+/* Marca NEXTUM (2026-12-03): monograma + nom. El nom en Archivo Expanded Black Italic. */
+.nxmark{display:inline-flex;align-items:center;gap:.4em;font-family:var(--title);font-weight:900;font-stretch:125%;font-style:italic;letter-spacing:0;line-height:1;text-transform:none;color:var(--fg)}
+.nxmark .nxlogo{height:.95em;width:auto;flex:none}
+.brand .nxmark{font-size:19px}.lgbrand .nxmark{font-size:30px}

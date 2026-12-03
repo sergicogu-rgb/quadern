@@ -1,4 +1,4 @@
-/* NEXFORM · ELION Evolution: avatar evolutiu del client (5 nivells, home o dona).
+/* NEXTUM · ELION Evolution: avatar evolutiu del client (5 nivells, home o dona).
    Les dades surten de l'RPC avatar_refresh (Supabase): el càlcul és al servidor i el nivell mai no baixa.
    Imatges: avatars/<model>/<variant>/<nivell>.webp; si no hi són, es dibuixa una silueta provisional en SVG.
    Depèn dels helpers globals de index.html i app.js (esc, fn, $, render, cur, toast, IS_COACH, IS_CLIENT). */
@@ -37,7 +37,7 @@ function evoSvg(variant,lv){
   const legL=`M${cx-hip+leg/1.3} ${hy-4} L${cx-10} 184`, legR=`M${cx+hip-leg/1.3} ${hy-4} L${cx+10} 184`;
   const id="eg"+variant+lv;
   return `<svg viewBox="0 0 120 190" class="evo-svg" role="img" aria-label="Avatar provisional, nivell ${lv}">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff7ee"/><stop offset=".55" stop-color="#22E3D2"/><stop offset="1" stop-color="#0a6f68"/></linearGradient></defs>
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff7ee"/><stop offset=".55" stop-color="#7FAAC8"/><stop offset="1" stop-color="#0a6f68"/></linearGradient></defs>
     <g fill="none" stroke="url(#${id})" stroke-linecap="round">
       <path d="${armL}" stroke-width="${arm*1.5}"/><path d="${armR}" stroke-width="${arm*1.5}"/>
       <path d="${legL}" stroke-width="${leg*1.6}"/><path d="${legR}" stroke-width="${leg*1.6}"/></g>

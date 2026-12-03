@@ -1,4 +1,4 @@
-/* NEXFORM · mode entrenador
+/* NEXTUM · mode entrenador
    - Panell de clients (resum de cada client, invitacions, obrir/desvincular)
    - Vista d'un client: Resum (informe automàtic), Rutines (editor), Pauta (editor amb calculadora), Pes, Setmana, Menjar, Informes
    - Informe setmanal automàtic (també el veu el client a Informes)
@@ -46,7 +46,7 @@ function allowView(v){
 
 /* ---------- PANELL DE CLIENTS ---------- */
 let ovw=null, ovwErr=null, ovwInv=[], ovwBusy=false, invLink=null, invName="", invWhy="", unlinkConfirm=null;
-const waText=(n,l)=>`Ei${n?" "+n.split(" ")[0]:""}! T'he convidat a NEXFORM, l'app amb què porto els entrenaments 💪\n\n1. Obre aquest enllaç i crea't una contrasenya:\n${l}\n\n2. ${QStore.consentOn?"Accepta el consentiment i r":"R"}espon la valoració inicial (uns 10 minuts).\n3. Afegeix l'app a la pantalla d'inici (Safari → Compartir → Afegir a pantalla d'inici) i activa les notificacions a ⚙︎.\n\nAquella nit et preparem la rutina i la pauta!`;
+const waText=(n,l)=>`Ei${n?" "+n.split(" ")[0]:""}! T'he convidat a NEXTUM, l'app amb què porto els entrenaments 💪\n\n1. Obre aquest enllaç i crea't una contrasenya:\n${l}\n\n2. ${QStore.consentOn?"Accepta el consentiment i r":"R"}espon la valoració inicial (uns 10 minuts).\n3. Afegeix l'app a la pantalla d'inici (Safari → Compartir → Afegir a pantalla d'inici) i activa les notificacions a ⚙︎.\n\nAquella nit et preparem la rutina i la pauta!`;
 async function loadOverview(){
   if(ovwBusy) return; ovwBusy=true;
   try{
@@ -210,7 +210,7 @@ function welcomeReport(){
   const ai=((window.QStore||{}).AI||{name:"ELION"}).name, st=startISO();
   const sec=(ico,t,body)=>`<div class="wr-sec"><span class="wr-ico" aria-hidden="true">${ico}</span><div><b>${t}</b><p>${body}</p></div></div>`;
   return `<article class="card report stack welcome-rep"><span class="lbl">Setmana del ${esc(fdate(weekStart(st),{day:"numeric",month:"long"}))} · Benvinguda</span>
-    <h3 style="margin:0">Com funciona NEXFORM</h3>
+    <h3 style="margin:0">Com funciona NEXTUM</h3>
     <p class="sub" style="margin:0">El teu entrenador et prepara el pla i tu només has d'apuntar el que fas. Amb aquestes dades, cada setmana ajustem càrregues i alimentació.</p>
     ${sec("🏋️","Avui","Si toca entrenar, hi veuràs la rutina amb les càrregues proposades. Prem <b>Començar</b>, apunta kg i repeticions i toca ✓ en acabar cada sèrie. Els dies de descans t'ho indica i et recorda els hàbits del dia.")}
     ${sec("📈","Com progressem","Cada exercici té un rang de repeticions (per exemple 8–12). Quan arribes al màxim del rang a totes les sèries deixant-ne 2-3 a la recambra (RIR), l'app et proposa pujar el pes la vegada següent.")}

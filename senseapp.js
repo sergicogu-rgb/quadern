@@ -1,4 +1,4 @@
-/* NEXFORM · CLIENTS SENSE APP (2026-11-19, CLIENTS_01)
+/* NEXTUM · CLIENTS SENSE APP (2026-11-19, CLIENTS_01)
    Al panell de Clients: l'entrenador crea un enllaç personal (formulari.html#t=TOKEN) perquè el client respongui
    la valoració sense compte. Les respostes arriben a form_responses i aquí es veuen amb el mateix informe
    (assessCard de valoracio.js). La rutina es prepara a part i s'envia en PDF; aquí només es marca com a enviada.

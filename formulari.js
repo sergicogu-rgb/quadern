@@ -1,4 +1,4 @@
-/* NEXFORM · FORMULARI SENSE APP (2026-11-19, CLIENTS_01)
+/* NEXTUM · FORMULARI SENSE APP (2026-11-19, CLIENTS_01)
    Valoració inicial per a clients que no fan servir l'app: s'obre amb un enllaç personal (formulari.html#t=TOKEN)
    que crea l'entrenador a Clients. Sense compte ni contrasenya.
    Reaprofita valoracio.js (mateixes preguntes, català o castellà) i, en lloc de desar a intake/inicial,

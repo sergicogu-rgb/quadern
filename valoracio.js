@@ -1,4 +1,4 @@
-/* NEXFORM · VALORACIÓ INICIAL (2026-11-18, CLIENTS_01)
+/* NEXTUM · VALORACIÓ INICIAL (2026-11-18, CLIENTS_01)
    Substitueix la fitxa inicial per a clients nous: una pregunta per diapositiva, 7 blocs, en català o castellà.
    Desa a intake/inicial amb version:2 i els mateixos camps que llegeixen gen_initial_plan, gen_initial_diet i Atlas
    (sex, birth, cm, kg, goal, exp, days, minutes, place, trainTime, pal, injuries, medical, allergies, dislikes, meals, notes, parq, parqAlert),

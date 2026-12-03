@@ -1,4 +1,4 @@
-/* NEXFORM · enganxar: salutació, missatge de Q en format xat, hàbits i ratxes, resum divertit i targeta per compartir.
+/* NEXTUM · enganxar: salutació, missatge de Q en format xat, hàbits i ratxes, resum divertit i targeta per compartir.
    Depèn dels helpers globals de index.html (S, esc, fn, md, todayISO, addDays, weekStart, tplsSorted, bwData, vol...). */
 
 /* ---------- salutació ---------- */
@@ -126,20 +126,20 @@ async function loadFonts(){try{ if(document.fonts&&document.fonts.load) await Pr
 const CARD_H=1130;
 function drawCard(x,s,X,Y,glass){
   const W=920, cx=X+W/2, LS=v=>{try{x.letterSpacing=v}catch(e){}};
-  const CY="#C8FF2E", acc=x.createLinearGradient(X,0,X+W,0); acc.addColorStop(0,"#C8FF2E"); acc.addColorStop(1,"#22E3D2");
+  const CY="#D7FF4F", acc=x.createLinearGradient(X,0,X+W,0); acc.addColorStop(0,"#D7FF4F"); acc.addColorStop(1,"#7FAAC8");
   const all=(s.items||[]).flatMap(i=>i.sets||[]), kg=vol(all), prs=sessionPRs(s), f=funFact(kg);
-  if(glass){ x.fillStyle=glass; roundRect(x,X,Y,W,CARD_H,48); x.fill(); x.strokeStyle="rgba(200,255,46,.30)"; x.lineWidth=3; x.stroke() }
+  if(glass){ x.fillStyle=glass; roundRect(x,X,Y,W,CARD_H,48); x.fill(); x.strokeStyle="rgba(215,255,79,.30)"; x.lineWidth=3; x.stroke() }
   x.textBaseline="alphabetic";
   // capçalera: Q + data
   const AIN=((window.QStore||{}).AI||{name:"Q"}).name;
-  const ag=x.createLinearGradient(X+44,Y+40,X+104,Y+100); ag.addColorStop(0,"#22E3D2"); ag.addColorStop(1,"#0a6f68");
+  const ag=x.createLinearGradient(X+44,Y+40,X+104,Y+100); ag.addColorStop(0,"#7FAAC8"); ag.addColorStop(1,"#0a6f68");
   x.fillStyle=ag; x.beginPath(); x.arc(X+74,Y+72,30,0,Math.PI*2); x.fill();
   LS("0px"); x.fillStyle="#fff"; x.textAlign="center"; x.font=`italic 800 32px ${FD}`; x.fillText(AIN.charAt(0),X+74,Y+84);
-  x.textAlign="left"; x.fillStyle="#22E3D2"; x.font=`600 28px ${FD}`; x.fillText(`Analitzat per ${AIN}`,X+120,Y+82);
+  x.textAlign="left"; x.fillStyle="#7FAAC8"; x.font=`600 28px ${FD}`; x.fillText(`Analitzat per ${AIN}`,X+120,Y+82);
   const ds=dt(s.date).toLocaleDateString("ca-ES",{day:"numeric",month:"short"}); x.textAlign="right"; x.fillStyle="rgba(255,255,255,.55)"; x.font=`600 26px ${FD}`; x.fillText(ds,X+W-44,Y+82);
   // trofeu
-  x.textAlign="center"; const tg=x.createLinearGradient(cx-75,Y+140,cx+75,Y+290); tg.addColorStop(0,"#C8FF2E"); tg.addColorStop(1,"#22E3D2");
-  x.save(); x.shadowColor="rgba(200,255,46,.45)"; x.shadowBlur=40; x.fillStyle=tg; roundRect(x,cx-75,Y+140,150,150,38); x.fill(); x.restore();
+  x.textAlign="center"; const tg=x.createLinearGradient(cx-75,Y+140,cx+75,Y+290); tg.addColorStop(0,"#D7FF4F"); tg.addColorStop(1,"#7FAAC8");
+  x.save(); x.shadowColor="rgba(215,255,79,.45)"; x.shadowBlur=40; x.fillStyle=tg; roundRect(x,cx-75,Y+140,150,150,38); x.fill(); x.restore();
   x.fillStyle="#fff"; x.font=`92px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`; x.fillText("🏆",cx,Y+248);
   // títol
   LS("-3px"); x.fillStyle="#fff"; x.font=`800 74px ${FD}`; x.fillText("Sessió completada!",cx,Y+392);
@@ -160,20 +160,20 @@ function drawCard(x,s,X,Y,glass){
   sy+=180;
   // comparació
   if(f){ const bh=290;
-    x.fillStyle="rgba(34,227,210,.07)"; roundRect(x,X+44,sy,W-88,bh,28); x.fill(); x.strokeStyle="rgba(34,227,210,.35)"; x.lineWidth=2; x.stroke();
+    x.fillStyle="rgba(127,170,200,.07)"; roundRect(x,X+44,sy,W-88,bh,28); x.fill(); x.strokeStyle="rgba(127,170,200,.35)"; x.lineWidth=2; x.stroke();
     LS("0px"); x.fillStyle="#fff"; x.font=`84px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`; x.fillText(f.e,cx,sy+104);
     LS("-2px"); x.font=`800 50px ${FD}`; x.fillText(`${fn(Math.round(kg),0)} kg!`,cx,sy+174);
     LS("0px"); x.fillStyle="rgba(255,255,255,.75)"; x.font=`500 28px ${FD}`;
     x.fillText(f.txt+".",cx,sy+222);
     x.fillStyle=CY; x.font=`700 28px ${FD}`; x.fillText(f.goal,cx,sy+262) }
   // peu
-  LS("0px"); x.textAlign="left"; x.font=`700 28px ${FD}`; const fx=cx-x.measureText("NEXFORM").width/2;
-  x.fillStyle=CY; x.font=`700 28px ${FD}`; x.fillText("NEXFORM",fx,Y+CARD_H-40);
+  LS("0px"); x.textAlign="left"; x.font=`700 28px ${FD}`; const fx=cx-x.measureText("NEXTUM").width/2;
+  x.fillStyle=CY; x.font=`700 28px ${FD}`; x.fillText("NEXTUM",fx,Y+CARD_H-40);
   x.textAlign="left";
   return {kg,f};
 }
-function bgNavy(x,W,H){let g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,"#121821"); g.addColorStop(1,"#07090D"); x.fillStyle=g; x.fillRect(0,0,W,H);
-  const rg=x.createRadialGradient(W*.9,H*.05,0,W*.9,H*.05,W*.9); rg.addColorStop(0,"rgba(200,255,46,.16)"); rg.addColorStop(1,"rgba(200,255,46,0)"); x.fillStyle=rg; x.fillRect(0,0,W,H)}
+function bgNavy(x,W,H){let g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,"#121821"); g.addColorStop(1,"#0B0F15"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  const rg=x.createRadialGradient(W*.9,H*.05,0,W*.9,H*.05,W*.9); rg.addColorStop(0,"rgba(215,255,79,.16)"); rg.addColorStop(1,"rgba(215,255,79,0)"); x.fillStyle=rg; x.fillRect(0,0,W,H)}
 async function makeImage(s,mode,photo){
   await loadFonts();
   const c=document.createElement("canvas"), x=c.getContext("2d"); let info;
@@ -202,7 +202,7 @@ function openShareSheet(){
     <div><span class="lbl">Compartir la sessió</span><h2 style="margin:4px 0 0">Per a la teva <em>story</em></h2></div>
     <button class="go" data-sh="photo" style="font-size:18px!important">📸 Story amb una foto teva</button>
     <button data-sh="sticker" class="shopt"><b>🏷️ Sticker transparent</b><span>Per posar a sobre d'un vídeo o foto a Instagram: copia'l i enganxa'l a la story</span></button>
-    <button data-sh="story" class="shopt"><b>📱 Story sense foto</b><span>Fons fosc de NEXFORM (9:16)</span></button>
+    <button data-sh="story" class="shopt"><b>📱 Story sense foto</b><span>Fons fosc de NEXTUM (9:16)</span></button>
     <button data-sh="post" class="shopt"><b>🖼️ Post (4:5)</b><span>Per al feed</span></button>
     <button class="plain" data-shx>Cancel·lar</button>
     <input type="file" id="sh-file" accept="image/*" hidden></div>`;

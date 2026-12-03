@@ -1,4 +1,4 @@
-/* NEXFORM · fotos orientatives dels exercicis (inici i final del moviment).
+/* NEXTUM · fotos orientatives dels exercicis (inici i final del moviment).
    Font: Free Exercise DB (github.com/yuhonas/free-exercise-db), domini públic (Unlicense). Imatges a ex/<slug>-0|1.webp.
    Clau = nom de l'exercici en minúscules; el 2n valor és 1 si la foto és d'un exercici semblant (no la mateixa màquina).
    La foto pròpia de l'exercici (ex.photo) sempre té prioritat. */

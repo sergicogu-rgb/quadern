@@ -1,4 +1,4 @@
-/* NEXFORM · apartat «Jo»: Informes, Fotos i mesures, Guia.
+/* NEXTUM · apartat «Jo»: Informes, Fotos i mesures, Guia.
    - Mesures del cos (cm) i 3 fotos de progrés per data, col·lecció 'body' (id = YYYY-MM-DD).
    - Les fotos van al bucket privat 'progres' i es veuen amb URL signades (només el client i el seu entrenador).
    - Guia ràpida: 3 primers passos + com funciona cada apartat; avís a Avui les 2 primeres setmanes.
@@ -134,6 +134,6 @@ function guideCard(){
   if(window.QStore&&QStore.viewing) return "";
   let seen=null; try{seen=localStorage.getItem("guia_vista")}catch(e){} if(seen) return "";
   const st=typeof startISO==="function"?startISO():todayISO(); if(st<addDays(todayISO(),-14)) return "";
-  return `<div class="card guidec"><span style="font-size:22px" aria-hidden="true">👋</span><div style="flex:1"><b>Nou a NEXFORM?</b><div class="sub" style="font-size:13px">Com funciona l'app, en 2 minuts.</div></div><a class="gbtn" href="#guia">Guia ràpida</a><button class="plain" data-gclose aria-label="Tancar l'avís">✕</button></div>`;
+  return `<div class="card guidec"><span style="font-size:22px" aria-hidden="true">👋</span><div style="flex:1"><b>Nou a NEXTUM?</b><div class="sub" style="font-size:13px">Com funciona l'app, en 2 minuts.</div></div><a class="gbtn" href="#guia">Guia ràpida</a><button class="plain" data-gclose aria-label="Tancar l'avís">✕</button></div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-gclose]"); if(!b) return; try{localStorage.setItem("guia_vista","1")}catch(_){} const c=b.closest(".guidec"); if(c) c.remove();});

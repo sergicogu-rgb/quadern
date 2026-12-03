@@ -1,8 +1,9 @@
-/* NEXFORM · funciona sense connexió: guarda l'app i les llibreries al mòbil */
-const V="quadern-v51";
+/* NEXTUM · funciona sense connexió: guarda l'app i les llibreries al mòbil */
+const V="quadern-v52";
 const CORE=["./","index.html","store.js","coach.js","valoracio.js","senseapp.js","app.css","engage.js","evolution.js","exphotos.js","jo.js","splash.js","app.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png",
  "vendor/supabase-2.45.4.js","vendor/chart-4.4.1.umd.js",
- "vendor/inter/inter.css","vendor/inter/inter-normal-latin.woff2","vendor/inter/inter-normal-latin-ext.woff2","vendor/inter/inter-italic-latin.woff2","vendor/inter/inter-italic-latin-ext.woff2"];
+ "vendor/inter/inter.css","vendor/inter/inter-normal-latin.woff2","vendor/inter/inter-normal-latin-ext.woff2","vendor/inter/inter-italic-latin.woff2","vendor/inter/inter-italic-latin-ext.woff2",
+ "vendor/archivo/archivo.css","vendor/archivo/archivo-italic-latin.woff2","vendor/archivo/archivo-italic-latin-ext.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
@@ -23,8 +24,8 @@ self.addEventListener("fetch",e=>{
 
 /* notificacions */
 self.addEventListener("push",e=>{
-  let d={}; try{d=e.data?e.data.json():{}}catch(_){d={title:"NEXFORM",body:e.data?e.data.text():""}}
-  const n=self.registration.showNotification(d.title||"NEXFORM",{body:d.body||"",icon:"icon-192.png",badge:"icon-192.png",tag:"q-"+(d.id||Date.now()),data:{url:d.url||"./"}});
+  let d={}; try{d=e.data?e.data.json():{}}catch(_){d={title:"NEXTUM",body:e.data?e.data.text():""}}
+  const n=self.registration.showNotification(d.title||"NEXTUM",{body:d.body||"",icon:"icon-192.png",badge:"icon-192.png",tag:"q-"+(d.id||Date.now()),data:{url:d.url||"./"}});
   const b=(self.navigator&&self.navigator.setAppBadge)?self.navigator.setAppBadge(d.badge||1).catch(()=>{}):Promise.resolve();
   e.waitUntil(Promise.all([n,b]));
 });

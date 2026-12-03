@@ -1,4 +1,4 @@
-/* NEXFORM · capa de dades local-primer amb sincronització a Supabase.
+/* NEXTUM · capa de dades local-primer amb sincronització a Supabase.
    API de col·leccions (collection/doc/set/update/delete/get/onSnapshot). Tot s'escriu primer al mòbil i es puja quan hi ha connexió.
    Multiusuari: l'entrenador pot "obrir" un client (Q.viewAs) i llavors llegeix i escriu les dades d'aquell client. */
 (function(){
@@ -21,9 +21,10 @@
   /* ELION (l'entrenador IA) APAGAT de cara al client mentre no hi ha consentiment (decisió de l'entrenador, 2026-11-20).
      Amaga el nom i els textos que diuen que una IA analitza les dades. Per tornar-lo a encendre, posa true aquí. */
   const AI_ON=false;
-  const AI={name:"ELION",full:"ELION, l'AI Performance Coach de NEXFORM",provider:"Claude, d'Anthropic PBC"};
-  const APP_NAME="NEXFORM";
-  const LOGO='<svg class="nxlogo" viewBox="0 0 470 100" role="img" aria-label="NEXFORM"><g style="fill:var(--logo-n)"><rect x="18" y="20" width="16" height="60"/><polygon points="18,20 34,20 82,80 66,80"/><rect x="66" y="44" width="16" height="36"/></g><rect x="66" y="14" width="16" height="16" style="fill:var(--logo-s)"/><g transform="translate(118 26)" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter"><path d="M4.5 0V48M35.5 0V48M4.5 3L35.5 45"/><path transform="translate(52)" d="M40 4.5H0M4.5 0V48M40 43.5H0M4.5 24H34"/><path transform="translate(104)" d="M4.8 2.6L35.2 45.4M35.2 2.6L4.8 45.4"/><path transform="translate(156)" d="M40 4.5H0M4.5 0V48M4.5 24H34"/><rect transform="translate(208)" x="4.5" y="4.5" width="31" height="39" rx="15.5"/><path transform="translate(260)" d="M4.5 48V4.5H23A10.75 10.75 0 0 1 23 26H4.5M20 26L35 44.5"/><path transform="translate(312)" d="M4.5 48V0M35.5 48V0M4.5 4L20 30L35.5 4"/></g></svg>'; window.NX_LOGO=LOGO;
+  const AI={name:"ELION",full:"ELION, el Performance Coach de NEXTUM",provider:"Claude, d'Anthropic PBC"};
+  const APP_NAME="NEXTUM";
+  // Logo NEXTUM (2026-12-03): monograma N vectoritzat del logo aprovat + nom en Archivo Expanded Black Italic (provisional fins al traçat propi).
+  const LOGO='<span class="nxmark" role="img" aria-label="NEXTUM"><svg class="nxlogo" viewBox="0 0 894 425" aria-hidden="true"><polygon points="281,0 493,0 617,212 434,212 391,141 208,425 0,425" style="fill:var(--logo-n)"/><polygon points="691,0 894,0 783,171 593,171" style="fill:var(--logo-n)"/><polygon points="462,241 716,241 594,425 343,425" style="fill:var(--logo-s)"/></svg><span class="nxword" aria-hidden="true">NEXTUM</span></span>'; window.NX_LOGO=LOGO;
   const CONTROLLER={name:"Sergi Coma",role:"entrenador personal",contact:"sergicogu@gmail.com"};
 
   /* Termini confirmat per l'entrenador el 2026-11-30. NIF: no n'hi ha (no treballa com a autònom); es mostraria si no fos buit. */
@@ -298,7 +299,7 @@
   function showMfa(){
     if(!document.body){document.addEventListener("DOMContentLoaded",showMfa,{once:true});return}
     if(!screen(`<h1>Codi de verificació</h1>
-      <p class="sub">Obre l'app de codis (Contrasenyes de l'iPhone, Google o Microsoft Authenticator) i escriu el codi de 6 xifres de NEXFORM.</p>
+      <p class="sub">Obre l'app de codis (Contrasenyes de l'iPhone, Google o Microsoft Authenticator) i escriu el codi de 6 xifres de NEXTUM (o NEXFORM, si el vas activar abans del canvi de nom).</p>
       <form id="mf-form" class="stack">
         <label class="f"><span class="lbl">Codi</span><input id="mf-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
         <button class="primary" id="mf-go" style="height:52px;font-size:17px">Entrar</button>
@@ -319,7 +320,7 @@
     async status(){ const {data,error}=await sb.auth.mfa.listFactors(); if(error) throw error; return (data.totp||[]).length?"on":"off" },
     async enroll(){ const {data:l}=await sb.auth.mfa.listFactors();
       for(const f of ((l&&l.all)||[]).filter(f=>f.status!=="verified")) await sb.auth.mfa.unenroll({factorId:f.id}).catch(()=>{});
-      const {data,error}=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"NEXFORM "+new Date().toISOString().slice(0,10)}); if(error) throw error;
+      const {data,error}=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"NEXTUM "+new Date().toISOString().slice(0,10)}); if(error) throw error;
       return {id:data.id,qr:data.totp.qr_code,secret:data.totp.secret,uri:data.totp.uri} },
     async verify(id,code){ const {error}=await sb.auth.mfa.challengeAndVerify({factorId:id,code}); if(error) throw error }
   };
