@@ -257,7 +257,7 @@ function renderRutines(){
     h+=`<article class="card stack"><div class="row" style="align-items:center"><span class="big" style="font-size:22px;color:var(--muted);flex:0 0 auto">${k+1}</span>
       <input data-tname="${esc(t.id)}" value="${esc(t.name||"")}" aria-label="Nom de la rutina" style="flex:1 1 auto;font-weight:700"></div>
       <div class="tw"><table><tbody>${(t.exIds||[]).map((id,j)=>{const ex=exById(id)||{name:"(exercici esborrat)"};const c=exCfg(ex);
-        return `<tr><td><button class="plain" data-exedit="${esc(id)}" style="padding:0;text-align:left;font-weight:600">${esc(ex.name)}</button><div class="sub" style="font-size:12px">${esc(ex.muscle||"")} · ${esc(rngStr(c))} · +${fn(c.inc,2)} kg</div></td>
+        return `<tr><td><button class="plain" data-exedit="${esc(id)}" style="padding:0;text-align:left;font-weight:600">${esc(ex.name)}</button><div class="sub" style="font-size:12px">${esc(ex.muscle||"")} · ${esc(rngStr(c))} · ${c.db?"escala de manuelles":"+"+fn(c.inc,2)+" kg"}</div></td>
           <td class="r" style="white-space:nowrap">${j?`<button class="plain" data-exup="${esc(t.id)}|${j}" aria-label="Pujar">↑</button>`:""}<button class="plain" data-exrm="${esc(t.id)}|${j}" aria-label="Treure" style="color:var(--bad)">✕</button></td></tr>`}).join("")||`<tr><td class="sub">Sense exercicis</td></tr>`}</tbody></table></div>
       <div class="row"><select data-addsel="${esc(t.id)}" style="flex:2 1 160px"><option value="">Afegir exercici…</option>${exOpts}<option value="__new">+ Exercici nou…</option></select></div>
       <div class="btns" style="margin:0">${k?`<button data-tup="${esc(t.id)}">Moure amunt</button>`:""}<button class="danger" data-tdel="${esc(t.id)}">${rtDel===t.id?"Confirma: esborrar la rutina":"Esborrar rutina"}</button></div></article>`;
@@ -297,7 +297,7 @@ function coachSheet(kind){
       <label class="f"><span class="lbl">Nom</span><input id="ce-name" value="${esc(ex?ex.name:"")}"></label>
       <label class="f"><span class="lbl">Grup muscular</span><select id="ce-muscle">${MUSCLES.map(m=>`<option ${ex&&ex.muscle===m?"selected":""}>${m}</option>`).join("")}</select></label>
       <label class="f"><span class="lbl">Rangs de reps (un per sèrie)</span><input id="ce-rng" value="${esc(ex?rngStr(c,", ").replace(/–/g,"-"):"8-12, 8-12, 8-12")}"></label>
-      <label class="f"><span class="lbl">Pujada de càrrega (kg)</span><input id="ce-inc" inputmode="decimal" value="${fin(ex?c.inc:2.5)}"></label>
+      <label class="f"><span class="lbl">Pujada de càrrega (kg)${ex&&c.db?" · a les manuelles mana l'escala del gimnàs (1 en 1 fins a 10, després 2,5)":""}</span><input id="ce-inc" inputmode="decimal" value="${fin(ex?c.inc:2.5)}"></label>
       <div class="btns"><button class="primary" id="ce-save">${ex?"Desar":"Crear i afegir"}</button><button id="sh-close">Tancar</button></div>`;
   }
   if(kind==="rtcopy"){

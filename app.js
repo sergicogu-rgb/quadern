@@ -77,10 +77,16 @@ function historyFor(exId,excludeId,n){const out=[];for(const s of sessionsSorted
 const lastFor=(exId,excludeId)=>historyFor(exId,excludeId,1)[0]||null;
 
 const r05=x=>Math.round(x*4)/4;
+/* Manuelles del gimnàs: d'1 en 1 kg fins a 10 i, a partir de 10, de 2,5 en 2,5 (12,5, 15, 17,5...). */
+const dbStep=(kg,dir)=>{const x=Math.max(0,+kg||0),e=1e-6;
+  if(dir>0) return x<10-e?Math.floor(x+e)+1:Math.floor(x/2.5+e)*2.5+2.5;
+  if(x<=10+e) return Math.max(0,Math.ceil(x-e)-1); const y=Math.ceil(x/2.5-e)*2.5-2.5; return y<10?10:y};
+const kgStep=(c,kg,dir)=>c.db?dbStep(kg,dir):Math.max(0,r05(kg+dir*(c.inc||2.5)));
 const exCfg=ex=>{const min=ex&&ex.repMin!=null?ex.repMin:8,max=ex&&ex.repMax!=null?ex.repMax:12;
   const inc=ex&&ex.inc!=null?ex.inc:(/manuel/i.test(ex&&ex.name||"")?2:2.5);
   const ranges=ex&&Array.isArray(ex.ranges)&&ex.ranges.length?ex.ranges:null;
-  return {min,max,inc,ranges,rng:j=>ranges?(ranges[j]||ranges[ranges.length-1]):{min,max}}};
+  const db=/manuel|mancuern|dumbbell/i.test(ex&&ex.name||"");
+  return {min,max,inc,db,ranges,rng:j=>ranges?(ranges[j]||ranges[ranges.length-1]):{min,max}}};
 const rngStr=(c,sep)=>c.ranges?c.ranges.map(r=>r.min+"–"+r.max).join(sep||" · "):c.min+"–"+c.max;
 /* Doble progressió: totes les sèries al màxim del rang → puja; si no, +1 rep. Màxim MAXUPS pujades per sessió.
    Si l'entrenador ha deixat un pla per a l'exercici basat en l'última sessió, aquest pla mana. */
@@ -92,7 +98,7 @@ function suggest(exId,excludeId,noUp){
   let kind=atMax?"up":"reps"; if(kind==="up"&&noUp) kind="hold";
   const sets=Array.from({length:n},(_,j)=>{const x=a.sets[j],r=c.rng(j);
     if(!x||x.kg==null) return {kg:null,reps:r.min};
-    if(kind==="up") return {kg:r05(x.kg+c.inc),reps:r.min,up:true};
+    if(kind==="up") return {kg:kgStep(c,x.kg,1),reps:r.min,up:true};
     if(kind==="hold") return {kg:x.kg,reps:r.max};
     return {kg:x.kg,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+1))};});
   return {sets,kind};
@@ -291,7 +297,7 @@ function renderWorkout(){
   const i=Math.min(Math.max(draft.cur||0,0),n-1); draft.cur=i;
   const plan=planSession(draft.items.map(x=>x.exId),draft.id);
   const it=draft.items[i], ex=exById(it.exId)||{name:it.name||"Exercici",muscle:"Altres"}, c=exCfg(ex), pp=plan[it.exId], prev=lastFor(it.exId,draft.id), d=planDir(it.exId,pp,draft.id);
-  const why=!pp?"":pp.src==="coach"?`<b>Pla de l'entrenador.</b> ${esc(pp.note||"")}`:pp.kind==="up"?`<b>↑ Puja +${fn(c.inc,2)} kg.</b> Vas arribar al màxim del rang a totes les sèries.`:pp.kind==="hold"?`<b>Mantén la càrrega.</b> Avui ja en pugen altres.`:`<b>Mateixa càrrega.</b> Busca +1 rep a cada sèrie fins al màxim del rang.`;
+  const why=!pp?"":pp.src==="coach"?`<b>Pla de l'entrenador.</b> ${esc(pp.note||"")}`:pp.kind==="up"?`<b>↑ Puja ${c.db?"a la manuella següent":"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`:pp.kind==="hold"?`<b>Mantén la càrrega.</b> Avui ja en pugen altres.`:`<b>Mateixa càrrega.</b> Busca +1 rep a cada sèrie fins al màxim del rang.`;
   let h=`<div class="wo stack">
    <div class="seg">${draft.items.map((x,k)=>`<button data-act="go" data-k="${k}" class="${k===i?"cur":exState(x)}" aria-label="Exercici ${k+1}"></button>`).join("")}</div>
    ${ex.photo?`<button class="photo has" data-act="photo" aria-label="Foto de ${esc(ex.name)}"><img src="${esc(ex.photo)}" alt=""></button>`:stockPhoto(ex)||`<button class="photo small" data-act="photo">＋ Afegeix una foto de la màquina</button>`}
@@ -339,7 +345,7 @@ async function woClick(e,b){
   switch(act){
     case "go": draft.cur=+b.dataset.k; break;
     case "inc": case "dec":{ const s=it.sets[j], f=b.dataset.f, step=f==="kg"?(c.inc||2.5):1;
-      let v=num(s[f]); if(v==null){ v=f==="kg"?(num(it.sets[j-1]&&it.sets[j-1].kg)||0):c.rng(j).min; } else v=v+(act==="inc"?step:-step);
+      let v=num(s[f]); if(v==null){ v=f==="kg"?(num(it.sets[j-1]&&it.sets[j-1].kg)||0):c.rng(j).min; } else v=f==="kg"&&c.db?dbStep(v,act==="inc"?1:-1):v+(act==="inc"?step:-step);
       s[f]=f==="kg"?Math.max(0,r05(v)):Math.max(0,Math.round(v)); s.t=false; draft.touched=true; break }
     case "rir":{ const s=it.sets[j]; s.rir=((s.rir||0)+1)%5; break }
     case "chk":{ const s=it.sets[j]; unlockAudio();
@@ -428,7 +434,7 @@ function drawSheet(){
       <div class="btns">${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
     else h+=`<h3>${esc(ex.name)}</h3>
       <label class="f"><span class="lbl">Rangs de reps per sèrie</span><input id="sh-rng" value="${esc(rngStr(c,", ").replace(/–/g,"-"))}" placeholder="7-9, 3-5, 7-9"></label>
-      <label class="f"><span class="lbl">Pujada de càrrega (kg) · també el pas dels botons − i +</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
+      <label class="f"><span class="lbl">${c.db?"Manuelles: es puja d'1 en 1 kg fins a 10 i de 2,5 en 2,5 a partir de 10":"Pujada de càrrega (kg) · també el pas dels botons − i +"}</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
       <div class="btns"><button class="primary" id="sh-cfg">Desar rangs</button><button id="sh-photo">${ex.photo?"Canviar la foto":"Afegir una foto"}</button>
       ${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
   }
