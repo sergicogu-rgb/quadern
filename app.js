@@ -73,8 +73,14 @@ const inWorkout=()=>!!(draft.startedAt||draft.id);
 const exById=id=>S.exercises.find(e=>e.id===id);
 const tplsSorted=()=>(typeof draftHidden==="function"&&draftHidden())?[]:[...S.templates].sort((a,b)=>(a.order||0)-(b.order||0));
 const sessionsSorted=()=>[...S.sessions].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.updatedAt||"").localeCompare(a.updatedAt||""));
-function historyFor(exId,excludeId,n){const out=[];for(const s of sessionsSorted()){if(s.id===excludeId)continue;const it=(s.items||[]).find(i=>i.exId===exId);if(it){out.push({id:s.id,date:s.date,sets:it.sets||[]});if(out.length>=n)break}}return out}
+function historyFor(exId,excludeId,n){const out=[];for(const s of sessionsSorted()){if(s.id===excludeId)continue;const it=(s.items||[]).find(i=>i.exId===exId&&i.sets&&i.sets.length);if(it){out.push({id:s.id,date:s.date,sets:it.sets,note:it.note||""});if(out.length>=n)break}}return out}
 const lastFor=(exId,excludeId)=>historyFor(exId,excludeId,1)[0]||null;
+/* Notes per exercici (2026-12-13): la nota de les 2 últimes vegades que es va fer l'exercici i la resposta de l'entrenador */
+function lastNoteFor(exId,excludeId){let k=0;for(const s of sessionsSorted()){if(s.id===excludeId)continue;const it=(s.items||[]).find(i=>i.exId===exId);if(!it)continue;
+  if((it.note||"").trim()) return {sid:s.id,date:s.date,text:it.note.trim()}; if(++k>=2) break}return null}
+function exNoteHTML(exId,excludeId){const ln=lastNoteFor(exId,excludeId), ex=exById(exId)||{}, cn=ex.coachNote&&(ex.coachNote.text||"").trim()?ex.coachNote:null;
+  const rep=cn&&(!ln||!cn.sid||cn.sid===ln.sid)?cn:null; if(!ln&&!rep) return "";
+  return `<div class="exnote-prev">${ln?`<div><span class="lbl">${esc(fdate(ln.date,{day:"numeric",month:"short"}))} vas apuntar</span><p>${esc(ln.text)}</p></div>`:""}${rep?`<div class="coach"><span class="lbl">💬 Resposta de l'entrenador</span><p>${esc(rep.text)}</p></div>`:""}</div>`}
 
 const r05=x=>Math.round(x*4)/4;
 /* Manuelles del gimnàs: d'1 en 1 kg fins a 10 i, a partir de 10, de 2,5 en 2,5 (12,5, 15, 17,5...). */
@@ -312,6 +318,8 @@ function renderWorkout(){
       <button class="chk" data-act="chk" aria-label="Sèrie ${j+1} feta">✓</button>${s.done?cmpHTML(it.exId,j,s,lastChk&&lastChk.i===i&&lastChk.j===j):""}</div>`}).join("")}
    </div>
    <div class="row"><button class="ghost" data-act="addset">+ Sèrie</button>${it.sets.length>1?`<button class="ghost" data-act="rmset">− Treure l'última</button>`:""}</div>
+   ${exNoteHTML(it.exId,draft.id)}
+   <label class="f exnote"><span class="lbl">Nota de l'exercici</span><textarea data-note="1" rows="2" maxlength="500" placeholder="Ajustos de la màquina, molèsties, com t'has sentit…">${esc(it.note||"")}</textarea></label>
    <p class="sub" style="font-size:13px">${it.sets.some(s=>s.t&&s.kg!==""&&s.kg!=null)?"Els números en blau són l'objectiu. Ajusta'ls amb − i + si cal, i t":"T"}oca ✓ en acabar cada sèrie. <b>Rec.</b> = repeticions que et quedaven a la recambra (toca-ho per apuntar-ho)${rirTarget()?` (objectiu: ${esc(rirTarget())})`:""}.</p>
   </div>`;
   el.innerHTML=h;
@@ -337,7 +345,8 @@ function cmpHTML(exId,j,s,fresh){
   return `<div class="cmp ${pr?"up":cls} ${fresh?"pop":""}">${pr?'<span class="pr">🏆 RÈCORD</span>':cls==="up"?"↑":cls==="down"?"↓":"="} ${esc(txt)}</div>`;
 }
 function woInput(e){
-  const t=e.target, row=t.closest(".setrow"); if(!row||!t.dataset.f) return;
+  const t=e.target; if(t.dataset.note){ const it=draft.items[draft.cur]; if(it){ it.note=t.value; draft.touched=true; saveDraft(); } return }
+  const row=t.closest(".setrow"); if(!row||!t.dataset.f) return;
   const s=draft.items[draft.cur].sets[+row.dataset.s]; s[t.dataset.f]=num(t.value)??""; s.t=false; t.classList.remove("t"); draft.touched=true; saveDraft();
 }
 async function woClick(e,b){
@@ -523,8 +532,9 @@ $("#scrim").addEventListener("click",async e=>{
 
 async function saveSession(btn){
   const items=draft.items.map(it=>{const ex=exById(it.exId)||{};return {exId:it.exId,name:ex.name||"Exercici",muscle:ex.muscle||"Altres",
-    sets:it.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),reps:num(s.reps),rir:num(s.rir)??0})).filter(s=>s.kg!=null&&s.reps!=null)}}).filter(it=>it.sets.length);
-  if(!items.length){toast("Marca amb ✓ almenys una sèrie");return}
+    sets:it.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),reps:num(s.reps),rir:num(s.rir)??0})).filter(s=>s.kg!=null&&s.reps!=null),note:String(it.note||"").trim().slice(0,500)}}).filter(it=>it.sets.length||it.note);
+  items.forEach(it=>{if(!it.note) delete it.note});
+  if(!items.some(it=>it.sets.length)){toast("Marca amb ✓ almenys una sèrie");return}
   const doc={date:draft.date||todayISO(),name:(draft.name||"").trim()||"Sessió",templateId:draft.templateId||null,items,notes:draft.notes||"",updatedAt:new Date().toISOString(),source:"app"};
   if(draft.startedAt){const now=new Date();doc.startedAt=draft.startedAt;doc.endedAt=now.toISOString();doc.durationSec=Math.round((now-Date.parse(draft.startedAt))/1000)}
   else if(draft.dur&&draft.dur.durationSec){Object.assign(doc,draft.dur)}
@@ -719,10 +729,13 @@ function weekAgenda(ws){
   days.forEach(x=>{ if(!x.sess.length&&x.d>=today&&x.planned) x.tpl=tplForDate(x.d,tpls); });
   return days;
 }
+let replyKey=null;
+function noteLi(s,i){const ex=exById(i.exId)||{}, cn=ex.coachNote&&ex.coachNote.sid===s.id?ex.coachNote:null, k=s.id+"|"+i.exId, coach=typeof CV==="function"&&CV();
+  return `<li class="exn"><p>💬 ${esc(i.note)}</p>${cn?`<p class="coach"><b>Entrenador:</b> ${esc(cn.text)}</p>`:""}${coach?(replyKey===k?`<div class="stack" style="width:100%"><textarea id="rp-txt" rows="2" maxlength="500" placeholder="La teva resposta (la veurà el proper dia que faci l'exercici)">${esc(cn?cn.text:"")}</textarea><div class="row"><button class="primary" data-act="rp-save" data-k="${esc(k)}">Desar la resposta</button><button class="ghost" data-act="rp-cancel">Cancel·lar</button></div></div>`:`<button class="ghost" data-act="rp-open" data-k="${esc(k)}">${cn?"Editar la resposta":"Respondre"}</button>`):""}</li>`}
 function sessCard(s){
   const v=(s.items||[]).reduce((a,i)=>a+vol(i.sets),0);
   return `<article class="card sess" data-id="${esc(s.id)}"><div class="meta"><h3>${esc(s.name||"Sessió")}</h3><span class="lbl">${esc(fdate(s.date))} · ${fn(v/1000,1)} t${s.durationSec?" · "+fmtDur(s.durationSec):""}</span></div>
-   <ul>${(s.items||[]).map(i=>`<li><span>${esc(i.name)}</span><span>${i.sets.map(setStr).join(" · ")}</span></li>`).join("")}</ul>
+   <ul>${(s.items||[]).map(i=>`<li><span>${esc(i.name)}</span><span>${(i.sets||[]).length?i.sets.map(setStr).join(" · "):"no fet"}</span></li>${i.note?noteLi(s,i):""}`).join("")}</ul>
    ${s.notes?`<p class="sub">${esc(s.notes)}</p>`:""}
    <div class="actions"><button data-act="edit">Editar</button><button class="danger" data-act="del">${confirmDel===s.id?"Confirma: esborrar":"Esborrar"}</button></div></article>`;
 }
@@ -762,10 +775,16 @@ function renderSetmana(){
 }
 async function sessAction(b){
   const card=b.closest(".sess"); if(!card) return; const id=card.dataset.id; const s=S.sessions.find(x=>x.id===id); if(!s) return;
+  if(b.dataset.act==="rp-open"){replyKey=b.dataset.k;render();return}
+  if(b.dataset.act==="rp-cancel"){replyKey=null;render();return}
+  if(b.dataset.act==="rp-save"){const [sid,exId]=b.dataset.k.split("|"), text=($("#rp-txt").value||"").trim().slice(0,500); if(!db){toast("Sense connexió");return}
+    const cn={text,sid,at:new Date().toISOString()}; b.disabled=true;
+    try{await db.collection("exercises").doc(exId).update({coachNote:cn}); const ex=exById(exId); if(ex) ex.coachNote=cn; replyKey=null; toast(text?"Resposta desada: la veurà el proper dia":"Resposta esborrada"); render()}
+    catch(err){b.disabled=false; toast("No s'ha pogut desar: "+err.message)} return}
   if(b.dataset.act==="edit"){
     if(draft.startedAt){toast("Acaba primer la sessió en curs");return}
     draft={id,date:s.date,templateId:s.templateId||"",name:s.name||"",notes:s.notes||"",cur:0,dur:s.durationSec?{startedAt:s.startedAt||null,endedAt:s.endedAt||null,durationSec:s.durationSec}:null,
-      items:(s.items||[]).map(i=>({exId:i.exId,sets:i.sets.map(z=>({kg:z.kg??"",reps:z.reps??"",rir:z.rir||0,done:true,t:false}))}))};
+      items:(s.items||[]).map(i=>({exId:i.exId,note:i.note||"",sets:(i.sets||[]).map(z=>({kg:z.kg??"",reps:z.reps??"",rir:z.rir||0,done:true,t:false}))}))};
     saveDraft(); lastSaved=null; location.hash="avui";
   } else if(b.dataset.act==="del"){
     if(confirmDel!==id){confirmDel=id;render();return}

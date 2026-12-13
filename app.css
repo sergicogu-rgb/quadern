@@ -466,3 +466,12 @@ button.go{font-family:var(--body)!important;text-transform:none!important;letter
 .nxmark{display:inline-flex;align-items:center;gap:.4em;font-family:var(--title);font-weight:900;font-stretch:125%;font-style:italic;letter-spacing:0;line-height:1;text-transform:none;color:var(--fg)}
 .nxmark .nxlogo{height:.95em;width:auto;flex:none}
 .brand .nxmark{font-size:19px}.lgbrand .nxmark{font-size:30px}
+
+/* Notes per exercici (2026-12-13) */
+.exnote textarea{min-height:58px;resize:vertical}
+.exnote-prev{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.exnote-prev p{margin:2px 0 0}
+.exnote-prev .coach{border-top:1px solid var(--line);padding-top:8px}
+.sess li.exn{flex-direction:column;gap:6px;align-items:flex-start;font-size:13px;color:var(--muted);padding-left:8px;border-left:2px solid var(--line)}
+.sess li.exn p{margin:0}
+.sess li.exn .coach{color:var(--fg)}
