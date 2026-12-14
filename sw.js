@@ -1,5 +1,5 @@
 /* NEXTUM · funciona sense connexió: guarda l'app i les llibreries al mòbil */
-const V="quadern-v54";
+const V="quadern-v55";
 const CORE=["./","index.html","store.js","coach.js","valoracio.js","senseapp.js","app.css","engage.js","evolution.js","exphotos.js","jo.js","splash.js","app.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png",
  "vendor/supabase-2.45.4.js","vendor/chart-4.4.1.umd.js",
  "vendor/inter/inter.css","vendor/inter/inter-normal-latin.woff2","vendor/inter/inter-normal-latin-ext.woff2","vendor/inter/inter-italic-latin.woff2","vendor/inter/inter-italic-latin-ext.woff2",
@@ -14,8 +14,9 @@ self.addEventListener("fetch",e=>{
   if(own&&(r.mode==="navigate"||/\.(html|js|css|webmanifest)$/.test(u.pathname))){
     // app (2026-11-27): la còpia guardada a l'instant i, al darrere, la versió nova per a la propera obertura.
     // Sense còpia (primera vegada), la xarxa. Abans era primer la xarxa i amb mala cobertura l'app trigava a obrir-se.
-    const net=fetch(r,{cache:"no-cache"}).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res});
-    e.respondWith(caches.match(r).then(m=>{ if(m){e.waitUntil(net.catch(()=>{}));return m} return net.catch(()=>caches.match("index.html")) }));
+    const key=r.mode==="navigate"&&u.search?u.origin+u.pathname:r; // enllaços amb ?entra=…: no es guarda el codi d'accés
+    const net=fetch(r,{cache:"no-cache"}).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(key,c))}return res});
+    e.respondWith(caches.match(key).then(m=>{ if(m){e.waitUntil(net.catch(()=>{}));return m} return net.catch(()=>caches.match("index.html")) }));
     return;
   }
   // llibreries, fonts i imatges: la còpia guardada primer

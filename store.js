@@ -7,6 +7,7 @@
   const APP_URL=location.origin+location.pathname;
   // Abans que Supabase llegeixi l'enllaç del correu: és una invitació o un canvi de contrasenya?
   const AUTH_TYPE=(/[#&?]type=(invite|recovery|magiclink|signup)/.exec(location.hash+location.search)||[])[1]||null;
+  const ENTRA=(new URLSearchParams(location.search).get("entra")||"").replace(/[^A-Za-z0-9_-]/g,"")||null; // enllaç d'accés per WhatsApp (safeLink a coach.js)
   const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}}):null;
   const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
@@ -231,9 +232,10 @@
   const offlineEnter=()=>{Q.uid=lastUid;Q.profile=L.get("q_profile",null);Q.consent=L.get("q_consent",null);if(!gate())dbResolve(DB)};
   /* Arrencada ràpida (2026-11-27, VSCOMA_07): si el mòbil ja coneix l'usuari, s'entra a l'instant amb les dades guardades
      i la sessió, el perfil i la sincronització es comproven al darrere (onSession). No en enllaços d'accés o de contrasenya. */
-  const fastEnter=!!(sb&&lastUid&&L.get("q_profile",null)&&!/access_token|type=|error/.test(location.hash));
+  const fastEnter=!!(sb&&lastUid&&L.get("q_profile",null)&&!ENTRA&&!/access_token|type=|error/.test(location.hash));
   if(fastEnter) offlineEnter();
   if(!sb){ if(lastUid) offlineEnter(); else showLogin(); }
+  else if(ENTRA) showEnter();
   else { sb.auth.getSession().then(({data})=>{
     if(data.session) onSession(data.session);
     else if(lastUid&&navigator.onLine===false) offlineEnter();
@@ -276,8 +278,24 @@
       catch(e){msg(/Invalid login/i.test(e.message)?"Correu o contrasenya incorrectes.":/not confirmed/i.test(e.message)?"Encara has de confirmar el compte des del correu.":e.message)}
       b.disabled=false};
   }
+  /* Enllaç de WhatsApp: no entra fins que la persona toca el botó (les vistes prèvies no toquen botons) */
+  function showEnter(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",showEnter,{once:true});return}
+    const rec=AUTH_TYPE==="recovery";
+    screen(`<h1>${rec?"Nova contrasenya":"Benvinguda a NEXTUM"}</h1>
+      <p class="sub">${rec?"Toca el botó per posar una contrasenya nova.":"Toca el botó per entrar i crear la teva contrasenya."}</p>
+      <div class="stack"><button class="primary" id="en-go" style="height:52px;font-size:17px">${rec?"Continuar":"Entrar"}</button>
+      <p class="sub" id="en-msg" style="min-height:20px"></p></div>`);
+    const msg=msgTo("en-msg");
+    $i("en-go").onclick=async()=>{const b=$i("en-go");b.disabled=true;msg("Entrant…");
+      let r; try{ r=await sb.auth.verifyOtp({token_hash:ENTRA,type:AUTH_TYPE||"magiclink"}) }catch(e){ r={error:e} }
+      if(r.error||!r.data||!r.data.session){b.disabled=false;msg("Aquest enllaç ja s'ha fet servir o ha caducat. Demana'n un de nou al teu entrenador.");return}
+      needPassword=AUTH_TYPE==="invite"||AUTH_TYPE==="recovery";
+      history.replaceState(null,"",APP_URL);
+      if(Q.uid!==r.data.session.user.id) onSession(r.data.session); else if(needPassword) showPassword()};
+  }
   function showPassword(){
-    if(!screen(`<h1>${AUTH_TYPE==="recovery"?"Nova contrasenya":"Benvingut/da"}</h1>
+    if(!screen(`<h1>${AUTH_TYPE==="recovery"?"Nova contrasenya":"Benvinguda a NEXTUM"}</h1>
       <p class="sub">${AUTH_TYPE==="recovery"?"Escriu la contrasenya nova.":"Crea una contrasenya per entrar a l'app a partir d'ara."}</p>
       <form id="pw-form" class="stack">
         <label class="f"><span class="lbl">Contrasenya (mínim 8 caràcters)</span><input id="pw-1" type="password" autocomplete="new-password" minlength="8" required></label>

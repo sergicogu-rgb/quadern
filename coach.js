@@ -112,15 +112,21 @@ function renderClients(){
   h+=`<button class="ghost" id="ovw-reload">Actualitzar</button></div>`;
   el.innerHTML=h;
 }
+/* Enllaç d'accés que no gasten les vistes prèvies (2026-12-14): el de Supabase es consumeix només d'obrir-lo, i WhatsApp
+   l'obre per fer la miniatura. Es converteix en un enllaç a l'app que només entra quan la persona toca «Entrar» (verifyOtp). */
+function safeLink(l){ try{ const u=new URL(l), th=u.searchParams.get("token"), ty=u.searchParams.get("type");
+  if(!th||!/^(invite|recovery|magiclink)$/.test(ty||"")) return l;
+  const app=u.searchParams.get("redirect_to")||(location.origin+location.pathname);
+  const a=new URL(app); a.hash=""; a.searchParams.set("entra",th); a.searchParams.set("type",ty); return a.toString() }catch(e){ return l } }
 async function sendInvite(email,name,b,share){
   if(b) b.disabled=true; invLink=null; invName=name||""; invWhy="";
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email||"")){toast("Escriu el correu del client (serà el seu usuari)"); if(b) b.disabled=false; return}
   try{
     const r=await QStore.fn({action:"invite",email,name,share:!!share});
-    if(share&&r.link){invLink=r.link; invWhy=r.existing?"Li servirà per entrar i posar-se una contrasenya nova.":"Amb aquest enllaç crearà la contrasenya i començarà."; ovw=null; await loadOverview(); if(b) b.disabled=false; render(); return}
+    if(share&&r.link){invLink=safeLink(r.link); invWhy=r.existing?"Li servirà per entrar i posar-se una contrasenya nova.":"Amb aquest enllaç crearà la contrasenya i començarà."; ovw=null; await loadOverview(); if(b) b.disabled=false; render(); return}
     if(r.existing&&r.emailed) toast("Accés reenviat a "+email);
     else if(r.emailed) toast("Invitació enviada a "+email);
-    else if(r.link){invLink=r.link; invWhy="El correu no ha sortit."; toast("Correu no enviat: comparteix l'enllaç")}
+    else if(r.link){invLink=safeLink(r.link); invWhy="El correu no ha sortit."; toast("Correu no enviat: comparteix l'enllaç")}
     else toast("No s'ha pogut convidar: "+(r.reason||"error"));
     ovw=null; await loadOverview();
   }catch(e){toast("No s'ha pogut convidar: "+e.message)}
