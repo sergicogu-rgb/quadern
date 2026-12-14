@@ -46,7 +46,7 @@ function allowView(v){
 
 /* ---------- PANELL DE CLIENTS ---------- */
 let ovw=null, ovwErr=null, ovwInv=[], ovwBusy=false, invLink=null, invName="", invWhy="", unlinkConfirm=null;
-const waText=(n,l)=>`Ei${n?" "+n.split(" ")[0]:""}! T'he convidat a NEXTUM, l'app amb què porto els entrenaments 💪\n\n1. Obre aquest enllaç i crea't una contrasenya:\n${l}\n\n2. ${QStore.consentOn?"Accepta el consentiment i r":"R"}espon la valoració inicial (uns 10 minuts).\n3. Afegeix l'app a la pantalla d'inici (Safari → Compartir → Afegir a pantalla d'inici) i activa les notificacions a ⚙︎.\n\nAquella nit et preparem la rutina i la pauta!`;
+const waText=(n,l)=>`Ei${n?" "+n.split(" ")[0]:""}! T'he convidat a NEXTUM, l'app amb què porto els entrenaments 💪\n\n1. Obre aquest enllaç, toca «Entrar» i crea't una contrasenya:\n${l}\n\n2. ${QStore.consentOn?"Accepta el consentiment i r":"R"}espon la valoració inicial (uns 10 minuts).\n3. Afegeix l'app a la pantalla d'inici (Safari → Compartir → Afegir a pantalla d'inici) i activa les notificacions a ⚙︎.\n\nAquella nit et preparem la rutina i la pauta!`;
 async function loadOverview(){
   if(ovwBusy) return; ovwBusy=true;
   try{
