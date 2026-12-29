@@ -98,9 +98,9 @@ const addTxt=a=>a===1?"la manuella d'1 kg":a===2.5?"el disc de 2,5 kg":a===3.5?"
 /* Pujada real més petita: placa + 1 → placa + 2,5 → placa + 3,5 → placa següent (en màquines); manuella següent; o +inc. */
 /* Placa següent: si ja l'has fet servir mai, el número exacte de l'etiqueta (p. ex. 86, no 85,5); si no, el pas arrodonit. */
 const knownKgs=exId=>{const o=new Set();(S.sessions||[]).forEach(s=>(s.items||[]).forEach(it=>{if(it.exId===exId)(it.sets||[]).forEach(x=>{if(x.kg!=null&&!x.add)o.add(+x.kg)})}));return [...o]};
-function nextPlate(c,P,exId){const st=c.inc||2.5, t=P+st;
-  const k=exId?knownKgs(exId).filter(v=>v>P+st*0.6&&v<P+st*1.4).sort((x,y)=>Math.abs(x-t)-Math.abs(y-t))[0]:null;
-  return k!=null?k:(st>=4?Math.round(t):Math.round(t*10)/10)}
+function nextPlate(c,P,exId,dir){const d=dir||1, st=(c.inc||2.5)*d, t=P+st, lo=Math.min(P+st*0.6,P+st*1.4), hi=Math.max(P+st*0.6,P+st*1.4);
+  const k=exId?knownKgs(exId).filter(v=>v>lo&&v<hi).sort((x,y)=>Math.abs(x-t)-Math.abs(y-t))[0]:null;
+  return Math.max(0,k!=null?k:(Math.abs(st)>=4?Math.round(t):Math.round(t*10)/10))}
 function upStep(c,kg,add,exId){
   if(c.db) return {kg:dbStep(kg,1),add:0};
   if(c.kit!=="maq") return {kg:r05(kg+(c.inc||2.5)),add:0};
@@ -389,8 +389,8 @@ async function woClick(e,b){
   switch(act){
     case "go": draft.cur=+b.dataset.k; break;
     case "inc": case "dec":{ const s=it.sets[j], f=b.dataset.f, step=f==="kg"?(c.inc||2.5):1;
-      let v=num(s[f]); if(v==null){ v=f==="kg"?(num(it.sets[j-1]&&it.sets[j-1].kg)||0):c.rng(j).min; } else v=f==="kg"&&c.db?dbStep(v,act==="inc"?1:-1):v+(act==="inc"?step:-step);
-      s[f]=f==="kg"?Math.max(0,r05(v)):Math.max(0,Math.round(v)); s.t=false; draft.touched=true; break }
+      let v=num(s[f]); if(v==null){ v=f==="kg"?(num(it.sets[j-1]&&it.sets[j-1].kg)||0):c.rng(j).min; } else v=f==="kg"&&c.db?dbStep(v,act==="inc"?1:-1):f==="kg"&&c.kit==="maq"?nextPlate(c,v,it.exId,act==="inc"?1:-1):v+(act==="inc"?step:-step);
+      s[f]=f==="kg"?Math.max(0,c.kit==="maq"?Math.round(v*100)/100:r05(v)):Math.max(0,Math.round(v)); s.t=false; draft.touched=true; break }
     case "rir":{ const s=it.sets[j]; s.rir=((s.rir||0)+1)%5; break }
     case "chk":{ const s=it.sets[j]; unlockAudio();
       if(!s.done&&(num(s.kg)==null||num(s.reps)==null)){toast("Posa kg i reps abans de marcar");return}
@@ -478,7 +478,7 @@ function drawSheet(){
       <div class="btns">${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
     else h+=`<h3>${esc(ex.name)}</h3>
       <label class="f"><span class="lbl">Rangs de reps per sèrie</span><input id="sh-rng" value="${esc(rngStr(c,", ").replace(/–/g,"-"))}" placeholder="7-9, 3-5, 7-9"></label>
-      <label class="f"><span class="lbl">Tipus de càrrega</span><select id="sh-kit">${[["maq","Politja o màquina de plaques (+1 kg, +2,5 kg i placa següent)"],["db","Manuelles (d'1 en 1 fins a 10, després de 2,5 en 2,5)"],["disc","Barra o màquina de discs (puja el pas de sota)"]].map(([k,t])=>`<option value="${k}"${c.kit===k?" selected":""}>${t}</option>`).join("")}</select></label>
+      <label class="f"><span class="lbl">Tipus de càrrega</span><select id="sh-kit">${[["maq","Politja o màquina de plaques (+1 kg i, si hi cap, +2,5 abans de la placa següent)"],["db","Manuelles (d'1 en 1 fins a 10, després de 2,5 en 2,5)"],["disc","Barra o màquina de discs (puja el pas de sota: 2,5 = 1,25 per costat)"]].map(([k,t])=>`<option value="${k}"${c.kit===k?" selected":""}>${t}</option>`).join("")}</select></label>
       <label class="f"><span class="lbl">${c.kit==="maq"?"Pas de la placa de la màquina (kg)":c.kit==="db"?"Pas (no es fa servir amb manuelles)":"Pujada de càrrega (kg)"} · també el pas dels botons − i +</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
       <div class="btns"><button class="primary" id="sh-cfg">Desar rangs</button><button id="sh-photo">${ex.photo?"Canviar la foto":"Afegir una foto"}</button>
       ${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
