@@ -186,7 +186,8 @@ function suggest(exId,excludeId,noUp){
     const keep=x.add?{add:x.add}:{};
     if(kind==="hold") return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,x.reps||r.min))};
     return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+(j===fj?1:0)))};});
-  if(c.stack) sets.forEach(s=>{if(s.kg==null) return; const v=stackVals(c.stack)[stackPos(c.stack,s.kg)]; if(Math.abs(v.kg-s.kg)<0.25){ if(v.add) s.add=v.add; else delete s.add }});
+  /* A les columnes conegudes, qualsevol pes antic que no hi encaixi (p. ex. 121 a l'hip thrust) passa al valor real més proper */
+  if(c.stack) sets.forEach(s=>{if(s.kg==null) return; const v=stackVals(c.stack)[stackPos(c.stack,s.kg)]; s.kg=v.kg; if(v.add) s.add=v.add; else delete s.add});
   return {sets,kind,fj,ups};
 }
 function coachTarget(exId,excludeId){
