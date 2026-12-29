@@ -92,7 +92,7 @@ const kgStep=(c,kg,dir)=>c.db?dbStep(kg,dir):Math.max(0,r05(kg+dir*(c.inc||2.5))
    "disc" barra o màquina de discs (només el pas inc). */
 const MAQ_RE=/politja|polea|m[àa]quina|peck deck|panatta|jal[óo]|leg curl|leg extension|adductor|abductor/i;
 const exKit=ex=>{const n=ex&&ex.name||""; if(ex&&/^(db|maq|disc|fixa|mobil|creuada)$/.test(ex.kit||"")) return ex.kit;
-  return /manuel|mancuern|dumbbell/i.test(n)?"db":/disc|barra|multipower|pes mort|llastra/i.test(n)?"disc":MAQ_RE.test(n)?"maq":"disc"};
+  return /manuel|mancuern|dumbbell/i.test(n)?"db":/disc|barra|multipower|pes mort|llastra|panatta/i.test(n)?"disc":MAQ_RE.test(n)?"maq":"disc"};
 const ADDS=[1,2.5,3.5];
 /* Politges del gimnàs amb les etiquetes exactes (usuari, 2026-12-29):
    fixa (jaló): 4,5 · 11 · 18 · 25 · 32 · 39…, s'hi poden afegir fins a 2 pesos de 2,3 kg i la manuella d'1 kg;
