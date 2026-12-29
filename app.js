@@ -135,6 +135,11 @@ function upStep(c,kg,add,exId){
   const a=add||0, P=Math.round((kg-a)*100)/100, nx=ADDS.find(v=>v>a+0.01&&v<(c.inc||2.5)-0.05);
   return nx!=null?{kg:Math.round((P+nx)*100)/100,add:nx}:{kg:nextPlate(c,P,exId),add:0};
 }
+function downStep(c,kg,exId){
+  if(c.db) return dbStep(kg,-1);
+  if(c.stack){const v=stackVals(c.stack), p=stackPos(c.stack,kg); return v[Math.max(0,p-1)].kg}
+  if(c.kit==="maq") return nextPlate(c,kg,exId,-1);
+  return Math.max(0,r05(kg-(c.inc||2.5)))}
 /* Reps objectiu en pujar: les que mantenen la mateixa força estimada (Epley), dins del rang. */
 const repsAfterUp=(kg,reps,kg2,r)=>{const e=kg*(1+reps/30), n=Math.floor((e/kg2-1)*30+1e-6); return Math.min(r.max,Math.max(r.min,n))};
 const exCfg=ex=>{const min=ex&&ex.repMin!=null?ex.repMin:8,max=ex&&ex.repMax!=null?ex.repMax:12;
@@ -165,10 +170,19 @@ function suggest(exId,excludeId,noUp){
       if(!x||x.kg==null) return {kg:null,reps:r.min};
       const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.min,u.kg,r),up:true}});
     return {sets,kind,fj:-1}}
-  const fj=kind==="reps"||kind==="mix"?a.sets.findIndex((x,j)=>j<n&&x&&x.kg!=null&&(x.reps||0)<c.rng(j).max):-1;
+  const below=j=>{const x=a.sets[j]; return !!x&&x.kg!=null&&x.reps!=null&&x.reps<c.rng(j).min};
+  const fj=kind==="reps"||kind==="mix"?a.sets.findIndex((x,j)=>j<n&&x&&x.kg!=null&&!below(j)&&(x.reps||0)<c.rng(j).max):-1;
+  const rawReps=(kg,reps,kg2)=>Math.floor((kg*(1+reps/30)/kg2-1)*30+1e-6);
   const sets=Array.from({length:n},(_,j)=>{const x=a.sets[j],r=c.rng(j);
     if(!x||x.kg==null) return {kg:null,reps:r.min};
-    if(ups.includes(j)){const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
+    /* Va passar del màxim (p. ex. 14 reps en un 8-12): puja fins al pes real on les reps equivalents tornen a cabre al rang */
+    if(ups.includes(j)){let u=upStep(c,x.kg,x.add,exId);
+      for(let g=0;g<40&&rawReps(x.kg,x.reps||r.max,u.kg)>r.max;g++){const u2=upStep(c,u.kg,u.add,exId); if(!(u2.kg>u.kg)) break; u=u2}
+      return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
+    /* Per sota del mínim (rangs canviats o mal dia): baixa fins al pes real amb què les reps equivalents arriben al mínim */
+    if(below(j)&&kind!=="hold"){let w=x.kg;
+      for(let g=0;g<40&&rawReps(x.kg,x.reps,w)<r.min;g++){const w2=downStep(c,w,exId); if(!(w2<w)) break; w=w2}
+      return {kg:w,reps:r.min,down:true}}
     const keep=x.add?{add:x.add}:{};
     if(kind==="hold") return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,x.reps||r.min))};
     return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+(j===fj?1:0)))};});
@@ -373,11 +387,13 @@ function renderWorkout(){
       return `<b>↑ Puja el mínim possible: ${c.db?"la manuella següent":c.kit==="maq"?(a?"posa-hi "+addTxt(a):"la placa següent, sense afegits"):"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`})():pp.kind==="mix"?(()=>{const u=pp.ups.map(j=>j+1), l=u.length>1?u.slice(0,-1).join(", ")+" i "+u[u.length-1]:u[0];
       return `<b>↑ ${u.length>1?"Les sèries "+l+" pugen":"La sèrie "+l+" puja"} el mínim possible</b>, perquè vas arribar al màxim del rang.${pp.fj!=null&&pp.fj>=0?" A la sèrie "+(pp.fj+1)+", busca +1 rep.":""} La resta, igual que l'últim dia.`})():pp.kind==="micro"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
       return `<b>↗ Micropujada.</b> Fa 2 sessions que no millores: avui una mica més de pes (${c.db?"la manuella següent":c.kit==="maq"?(a?addTxt(a):"la placa següent"):"+"+fn(c.inc,2)+" kg"}) amb les reps que toquen per a aquest pes.`})():pp.kind==="hold"?`<b>Mantén la càrrega.</b> Repeteix el que vas fer.`:`<b>Mateixa càrrega.</b> Avui busca +1 rep${pp.fj!=null&&pp.fj>=0?" a la sèrie "+(pp.fj+1):""}; la resta, igual que l'últim dia.`;
+  const dnS=pp&&pp.src==="rule"?pp.sets.map((s,j)=>s.down?j+1:0).filter(Boolean):[];
+  const why2=why+(dnS.length?` <b>${dnS.length>1?"Les sèries "+dnS.join(" i ")+" baixen":"La sèrie "+dnS[0]+" baixa"} una mica</b> per tornar dins del rang de reps.`:"");
   let h=`<div class="wo stack">
    <div class="seg">${draft.items.map((x,k)=>`<button data-act="go" data-k="${k}" class="${k===i?"cur":exState(x)}" aria-label="Exercici ${k+1}"></button>`).join("")}</div>
    ${ex.photo?`<button class="photo has" data-act="photo" aria-label="Foto de ${esc(ex.name)}"><img src="${esc(ex.photo)}" alt=""></button>`:stockPhoto(ex)||`<button class="photo small" data-act="photo">＋ Afegeix una foto de la màquina</button>`}
    <div class="exhead"><div><span class="lbl">Exercici ${i+1} de ${n}</span><h2>${esc(ex.name)}</h2><span class="chip">${esc(ex.muscle||"")}</span></div><button class="plain" data-act="opts" aria-label="Opcions de l'exercici" style="font-size:22px;line-height:1">⋯</button></div>
-   ${why?`<div class="why ${d==="up"?"upg":d==="down"?"dn":""}">${why}</div>`:""}
+   ${why2?`<div class="why ${d==="up"?"upg":d==="down"?"dn":""}">${why2}</div>`:""}
    <div class="last">${prev?`Última vegada · ${esc(fdate(prev.date,{day:"numeric",month:"short"}))}: <b class="num">${prev.sets.map(setStr).join(" · ")}</b>${esc(recStr(prev.sets))}`:(pp?"Primera vegada que el registres.":`<b>Primera vegada.</b> Tria un pes amb què puguis fer ${c.rng(0).min}–${c.rng(0).max} repeticions deixant-ne ${rirTarget()||"2-3"} a la recambra. La propera vegada l'app et proposarà la càrrega.`)}</div>
    <div class="sets"><div class="sethead"><span>Sèrie</span><span>kg</span><span>Reps</span><span></span></div>
    ${it.sets.map((s,j)=>{const r=c.rng(j);return `<div class="setrow ${s.done?"done":""}" data-s="${j}">
