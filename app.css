@@ -253,6 +253,7 @@ i.done{background:var(--good)} i.plan{border:2px solid var(--accent)} i.miss{bac
 
 .cmp{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:2px 2px 0 48px;color:var(--muted)}
 .cmp.up{color:var(--good)} .cmp.down{color:var(--bad)}
+.addh{grid-column:1/-1;font-size:13px;font-weight:600;padding:0 2px 0 48px;color:var(--accent,var(--muted))}
 .cmp .pr{margin-left:0}
 .cmp.pop{animation:pop .45s ease-out}
 @keyframes pop{0%{transform:translateY(-4px);opacity:0}100%{transform:none;opacity:1}}

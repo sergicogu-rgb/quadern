@@ -88,26 +88,59 @@ const dbStep=(kg,dir)=>{const x=Math.max(0,+kg||0),e=1e-6;
   if(dir>0) return x<10-e?Math.floor(x+e)+1:Math.floor(x/2.5+e)*2.5+2.5;
   if(x<=10+e) return Math.max(0,Math.ceil(x-e)-1); const y=Math.ceil(x/2.5-e)*2.5-2.5; return y<10?10:y};
 const kgStep=(c,kg,dir)=>c.db?dbStep(kg,dir):Math.max(0,r05(kg+dir*(c.inc||2.5)));
+/* Tipus de càrrega: "db" manuelles; "maq" politja o màquina de plaques (s'hi pot afegir la manuella d'1 kg i el disc de 2,5);
+   "disc" barra o màquina de discs (només el pas inc). */
+const MAQ_RE=/politja|polea|m[àa]quina|peck deck|panatta|jal[óo]|leg curl|leg extension|adductor|abductor/i;
+const exKit=ex=>{const n=ex&&ex.name||""; if(ex&&/^(db|maq|disc)$/.test(ex.kit||"")) return ex.kit;
+  return /manuel|mancuern|dumbbell/i.test(n)?"db":/disc|barra|multipower|pes mort|llastra/i.test(n)?"disc":MAQ_RE.test(n)?"maq":"disc"};
+const ADDS=[1,2.5,3.5];
+const addTxt=a=>a===1?"la manuella d'1 kg":a===2.5?"el disc de 2,5 kg":a===3.5?"el disc de 2,5 i la manuella d'1 kg":"";
+/* Pujada real més petita: placa + 1 → placa + 2,5 → placa + 3,5 → placa següent (en màquines); manuella següent; o +inc. */
+/* Placa següent: si ja l'has fet servir mai, el número exacte de l'etiqueta (p. ex. 86, no 85,5); si no, el pas arrodonit. */
+const knownKgs=exId=>{const o=new Set();(S.sessions||[]).forEach(s=>(s.items||[]).forEach(it=>{if(it.exId===exId)(it.sets||[]).forEach(x=>{if(x.kg!=null&&!x.add)o.add(+x.kg)})}));return [...o]};
+function nextPlate(c,P,exId){const st=c.inc||2.5, t=P+st;
+  const k=exId?knownKgs(exId).filter(v=>v>P+st*0.6&&v<P+st*1.4).sort((x,y)=>Math.abs(x-t)-Math.abs(y-t))[0]:null;
+  return k!=null?k:(st>=4?Math.round(t):Math.round(t*10)/10)}
+function upStep(c,kg,add,exId){
+  if(c.db) return {kg:dbStep(kg,1),add:0};
+  if(c.kit!=="maq") return {kg:r05(kg+(c.inc||2.5)),add:0};
+  const a=add||0, P=Math.round((kg-a)*100)/100, nx=ADDS.find(v=>v>a+0.01&&v<(c.inc||2.5)-0.05);
+  return nx!=null?{kg:Math.round((P+nx)*100)/100,add:nx}:{kg:nextPlate(c,P,exId),add:0};
+}
+/* Reps objectiu en pujar: les que mantenen la mateixa força estimada (Epley), dins del rang. */
+const repsAfterUp=(kg,reps,kg2,r)=>{const e=kg*(1+reps/30), n=Math.floor((e/kg2-1)*30+1e-6); return Math.min(r.max,Math.max(r.min,n))};
 const exCfg=ex=>{const min=ex&&ex.repMin!=null?ex.repMin:8,max=ex&&ex.repMax!=null?ex.repMax:12;
   const inc=ex&&ex.inc!=null?ex.inc:(/manuel/i.test(ex&&ex.name||"")?2:2.5);
   const ranges=ex&&Array.isArray(ex.ranges)&&ex.ranges.length?ex.ranges:null;
-  const db=/manuel|mancuern|dumbbell/i.test(ex&&ex.name||"");
-  return {min,max,inc,db,ranges,rng:j=>ranges?(ranges[j]||ranges[ranges.length-1]):{min,max}}};
+  const kit=exKit(ex), db=kit==="db";
+  return {min,max,inc,db,kit,ranges,rng:j=>ranges?(ranges[j]||ranges[ranges.length-1]):{min,max}}};
 const rngStr=(c,sep)=>c.ranges?c.ranges.map(r=>r.min+"–"+r.max).join(sep||" · "):c.min+"–"+c.max;
-/* Doble progressió: totes les sèries al màxim del rang → puja; si no, +1 rep. Màxim MAXUPS pujades per sessió.
+/* Doble progressió: totes les sèries al màxim del rang → puja el mínim real; si no, +1 rep a una sola sèrie
+   (la primera que no ha arribat al màxim). Sempre hi ha una millora petita i assumible.
    Si l'entrenador ha deixat un pla per a l'exercici basat en l'última sessió, aquest pla mana. */
-const MAXUPS=3;
+const MAXUPS=99;
 function suggest(exId,excludeId,noUp){
   const c=exCfg(exById(exId)); const a=lastFor(exId,excludeId); if(!a||!a.sets.length) return null;
   const n=c.ranges?c.ranges.length:a.sets.length;
   const atMax=a.sets.every((x,j)=>x.kg!=null&&x.reps!=null&&x.reps>=c.rng(j).max);
   let kind=atMax?"up":"reps"; if(kind==="up"&&noUp) kind="hold";
+  /* Encallat: 2 sessions seguides sense millorar (força estimada de totes les sèries) → micropujada: el pes real
+     següent més petit amb les reps que equivalen al que ja fas, perquè l'objectiu continuï sent millorar. */
+  if(kind==="reps"&&!noUp){const h=historyFor(exId,excludeId,3);
+    const sc=x=>x.sets.slice(0,n).reduce((t,y)=>t+(y.kg!=null&&y.reps!=null?y.kg*(1+y.reps/30):0),0);
+    if(h.length===3&&h.every(x=>x.sets.every(y=>y.kg!=null))&&sc(h[0])<=sc(h[1])*1.005&&sc(h[1])<=sc(h[2])*1.005) kind="micro"}
+  if(kind==="micro"){const sets=Array.from({length:n},(_,j)=>{const x=a.sets[j],r=c.rng(j);
+      if(!x||x.kg==null) return {kg:null,reps:r.min};
+      const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.min,u.kg,r),up:true}});
+    return {sets,kind,fj:-1}}
+  const fj=kind==="reps"?a.sets.findIndex((x,j)=>j<n&&x&&x.kg!=null&&(x.reps||0)<c.rng(j).max):-1;
   const sets=Array.from({length:n},(_,j)=>{const x=a.sets[j],r=c.rng(j);
     if(!x||x.kg==null) return {kg:null,reps:r.min};
-    if(kind==="up") return {kg:kgStep(c,x.kg,1),reps:r.min,up:true};
-    if(kind==="hold") return {kg:x.kg,reps:r.max};
-    return {kg:x.kg,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+1))};});
-  return {sets,kind};
+    if(kind==="up"){const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
+    const keep=x.add?{add:x.add}:{};
+    if(kind==="hold") return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,x.reps||r.min))};
+    return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+(j===fj?1:0)))};});
+  return {sets,kind,fj};
 }
 function coachTarget(exId,excludeId){
   const t=S.targets.find(x=>x.id===exId); if(!t||!Array.isArray(t.sets)) return null;
@@ -119,7 +152,7 @@ function planSession(exIds,excludeId){
   exIds.forEach((id,k)=>{
     const t=coachTarget(id,excludeId); if(t){out[id]={sets:t.sets,src:"coach",note:t.note||""};return}
     const g=suggest(id,excludeId); if(!g){out[id]=null;return}
-    out[id]={sets:g.sets,src:"rule",kind:g.kind}; if(g.kind==="up") cands.push({id,k});
+    out[id]={sets:g.sets,src:"rule",kind:g.kind,fj:g.fj}; if(g.kind==="up") cands.push({id,k});
   });
   cands.slice(MAXUPS).forEach(c=>{const g=suggest(c.id,excludeId,true);out[c.id]={sets:g.sets,src:"rule",kind:"hold"}});
   return out;
@@ -131,7 +164,7 @@ function planDir(id,p,excludeId){
   return dn?"down":up?"up":"same";
 }
 function setsFromPlan(p,id){
-  if(p&&p.sets&&p.sets.length) return p.sets.map(x=>({kg:x.kg??"",reps:x.reps??"",rir:0,done:false,t:true}));
+  if(p&&p.sets&&p.sets.length) return p.sets.map(x=>({kg:x.kg??"",reps:x.reps??"",rir:0,done:false,t:true,...(x.add&&x.kg!=null?{add:x.add,pk:x.kg}:{})}));
   const c=exCfg(exById(id)); return Array.from({length:c.ranges?c.ranges.length:3},(_,j)=>({kg:"",reps:"",rir:0,done:false,t:true}));
 }
 const newSetsFor=id=>setsFromPlan(planSession([id],draft.id)[id],id);
@@ -303,7 +336,9 @@ function renderWorkout(){
   const i=Math.min(Math.max(draft.cur||0,0),n-1); draft.cur=i;
   const plan=planSession(draft.items.map(x=>x.exId),draft.id);
   const it=draft.items[i], ex=exById(it.exId)||{name:it.name||"Exercici",muscle:"Altres"}, c=exCfg(ex), pp=plan[it.exId], prev=lastFor(it.exId,draft.id), d=planDir(it.exId,pp,draft.id);
-  const why=!pp?"":pp.src==="coach"?`<b>Pla de l'entrenador.</b> ${esc(pp.note||"")}`:pp.kind==="up"?`<b>↑ Puja ${c.db?"a la manuella següent":"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`:pp.kind==="hold"?`<b>Mantén la càrrega.</b> Avui ja en pugen altres.`:`<b>Mateixa càrrega.</b> Busca +1 rep a cada sèrie fins al màxim del rang.`;
+  const why=!pp?"":pp.src==="coach"?`<b>Pla de l'entrenador.</b> ${esc(pp.note||"")}`:pp.kind==="up"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
+      return `<b>↑ Puja el mínim possible: ${c.db?"la manuella següent":c.kit==="maq"?(a?"posa-hi "+addTxt(a):"la placa següent, sense afegits"):"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`})():pp.kind==="micro"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
+      return `<b>↗ Micropujada.</b> Fa 2 sessions que no millores: avui una mica més de pes (${c.db?"la manuella següent":c.kit==="maq"?(a?addTxt(a):"la placa següent"):"+"+fn(c.inc,2)+" kg"}) amb les reps que toquen per a aquest pes.`})():pp.kind==="hold"?`<b>Mantén la càrrega.</b> Repeteix el que vas fer.`:`<b>Mateixa càrrega.</b> Avui busca +1 rep${pp.fj!=null&&pp.fj>=0?" a la sèrie "+(pp.fj+1):""}; la resta, igual que l'últim dia.`;
   let h=`<div class="wo stack">
    <div class="seg">${draft.items.map((x,k)=>`<button data-act="go" data-k="${k}" class="${k===i?"cur":exState(x)}" aria-label="Exercici ${k+1}"></button>`).join("")}</div>
    ${ex.photo?`<button class="photo has" data-act="photo" aria-label="Foto de ${esc(ex.name)}"><img src="${esc(ex.photo)}" alt=""></button>`:stockPhoto(ex)||`<button class="photo small" data-act="photo">＋ Afegeix una foto de la màquina</button>`}
@@ -315,7 +350,7 @@ function renderWorkout(){
       <div class="sn"><b>${j+1}</b><small>${r.min}–${r.max}</small><button data-act="rir" class="${s.rir?"on":""}" aria-label="Repeticions que et quedaven a la recambra: toca per apuntar-les">Rec. ${s.rir?s.rir:"–"}</button></div>
       <div class="step"><button data-act="dec" data-f="kg" aria-label="Menys kg">−</button><input id="kg-${i}-${j}" class="${s.t?"t":""}" data-f="kg" inputmode="decimal" value="${fin(s.kg)}" placeholder="kg" aria-label="kg sèrie ${j+1}"><button data-act="inc" data-f="kg" aria-label="Més kg">+</button></div>
       <div class="step"><button data-act="dec" data-f="reps" aria-label="Menys reps">−</button><input id="reps-${i}-${j}" class="${s.t?"t":""}" data-f="reps" inputmode="numeric" value="${fin(s.reps)}" placeholder="reps" aria-label="Reps sèrie ${j+1}"><button data-act="inc" data-f="reps" aria-label="Més reps">+</button></div>
-      <button class="chk" data-act="chk" aria-label="Sèrie ${j+1} feta">✓</button>${s.done?cmpHTML(it.exId,j,s,lastChk&&lastChk.i===i&&lastChk.j===j):""}</div>`}).join("")}
+      <button class="chk" data-act="chk" aria-label="Sèrie ${j+1} feta">✓</button>${s.add&&!s.done&&num(s.kg)===s.pk?`<div class="addh">Placa de ${fn(Math.round((s.pk-s.add)*100)/100,2)} kg + ${addTxt(s.add)}</div>`:""}${s.done?cmpHTML(it.exId,j,s,lastChk&&lastChk.i===i&&lastChk.j===j):""}</div>`}).join("")}
    </div>
    <div class="row"><button class="ghost" data-act="addset">+ Sèrie</button>${it.sets.length>1?`<button class="ghost" data-act="rmset">− Treure l'última</button>`:""}</div>
    ${exNoteHTML(it.exId,draft.id)}
@@ -443,7 +478,8 @@ function drawSheet(){
       <div class="btns">${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
     else h+=`<h3>${esc(ex.name)}</h3>
       <label class="f"><span class="lbl">Rangs de reps per sèrie</span><input id="sh-rng" value="${esc(rngStr(c,", ").replace(/–/g,"-"))}" placeholder="7-9, 3-5, 7-9"></label>
-      <label class="f"><span class="lbl">${c.db?"Manuelles: es puja d'1 en 1 kg fins a 10 i de 2,5 en 2,5 a partir de 10":"Pujada de càrrega (kg) · també el pas dels botons − i +"}</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
+      <label class="f"><span class="lbl">Tipus de càrrega</span><select id="sh-kit">${[["maq","Politja o màquina de plaques (+1 kg, +2,5 kg i placa següent)"],["db","Manuelles (d'1 en 1 fins a 10, després de 2,5 en 2,5)"],["disc","Barra o màquina de discs (puja el pas de sota)"]].map(([k,t])=>`<option value="${k}"${c.kit===k?" selected":""}>${t}</option>`).join("")}</select></label>
+      <label class="f"><span class="lbl">${c.kit==="maq"?"Pas de la placa de la màquina (kg)":c.kit==="db"?"Pas (no es fa servir amb manuelles)":"Pujada de càrrega (kg)"} · també el pas dels botons − i +</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
       <div class="btns"><button class="primary" id="sh-cfg">Desar rangs</button><button id="sh-photo">${ex.photo?"Canviar la foto":"Afegir una foto"}</button>
       ${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
   }
@@ -520,7 +556,7 @@ $("#scrim").addEventListener("click",async e=>{
     case "sh-cfg":{ const id=draft.items[draft.cur].exId, inc=num($("#sh-inc").value);
       const ranges=$("#sh-rng").value.split(/[,;·]/).map(x=>x.match(/(\d+)\s*[-–]\s*(\d+)/)).filter(Boolean).map(m=>({min:+m[1],max:+m[2]}));
       if(!ranges.length||ranges.some(r=>r.min>r.max)||!inc){toast("Escriu els rangs com 7-9, 3-5, 7-9");return} if(!db){toast("Sense connexió");return}
-      const upd={ranges,repMin:ranges[0].min,repMax:ranges[0].max,inc};
+      const kit=($("#sh-kit")||{}).value, upd={ranges,repMin:ranges[0].min,repMax:ranges[0].max,inc,...(/^(db|maq|disc)$/.test(kit||"")?{kit}:{})};
       try{await db.collection("exercises").doc(id).update(upd); const ex=exById(id); if(ex) Object.assign(ex,upd); toast("Rangs desats"); closeSheet(); render()}catch(err){toast("No s'ha pogut desar: "+err.message)}
       return }
     case "sh-photo": photoTarget=draft.items[draft.cur].exId; closeSheet(); $("#photo-in").click(); return;
@@ -532,7 +568,7 @@ $("#scrim").addEventListener("click",async e=>{
 
 async function saveSession(btn){
   const items=draft.items.map(it=>{const ex=exById(it.exId)||{};return {exId:it.exId,name:ex.name||"Exercici",muscle:ex.muscle||"Altres",
-    sets:it.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),reps:num(s.reps),rir:num(s.rir)??0})).filter(s=>s.kg!=null&&s.reps!=null),note:String(it.note||"").trim().slice(0,500)}}).filter(it=>it.sets.length||it.note);
+    sets:it.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),reps:num(s.reps),rir:num(s.rir)??0,...(s.add&&num(s.kg)===s.pk?{add:s.add}:{})})).filter(s=>s.kg!=null&&s.reps!=null),note:String(it.note||"").trim().slice(0,500)}}).filter(it=>it.sets.length||it.note);
   items.forEach(it=>{if(!it.note) delete it.note});
   if(!items.some(it=>it.sets.length)){toast("Marca amb ✓ almenys una sèrie");return}
   const doc={date:draft.date||todayISO(),name:(draft.name||"").trim()||"Sessió",templateId:draft.templateId||null,items,notes:draft.notes||"",updatedAt:new Date().toISOString(),source:"app"};
