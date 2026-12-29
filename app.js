@@ -91,7 +91,7 @@ const kgStep=(c,kg,dir)=>c.db?dbStep(kg,dir):Math.max(0,r05(kg+dir*(c.inc||2.5))
 /* Tipus de càrrega: "db" manuelles; "maq" politja o màquina de plaques (s'hi pot afegir la manuella d'1 kg i el disc de 2,5);
    "disc" barra o màquina de discs (només el pas inc). */
 const MAQ_RE=/politja|polea|m[àa]quina|peck deck|panatta|jal[óo]|leg curl|leg extension|adductor|abductor/i;
-const exKit=ex=>{const n=ex&&ex.name||""; if(ex&&/^(db|maq|disc|fixa|mobil|creuada)$/.test(ex.kit||"")) return ex.kit;
+const exKit=ex=>{const n=ex&&ex.name||""; if(ex&&/^(db|maq|disc|fixa|mobil|creuada|selectiva|hip)$/.test(ex.kit||"")) return ex.kit;
   return /manuel|mancuern|dumbbell/i.test(n)?"db":/disc|barra|multipower|pes mort|llastra|panatta/i.test(n)?"disc":MAQ_RE.test(n)?"maq":"disc"};
 const ADDS=[1,2.5,3.5];
 /* Politges del gimnàs amb les etiquetes exactes (usuari, 2026-12-29):
@@ -100,12 +100,16 @@ const ADDS=[1,2.5,3.5];
 const STACKS={
   fixa:{lab:k=>k<=0?4.5:Math.round(4.536+6.804*k), adds:[1,2.3,3.3,4.6,5.6]},
   mobil:{lab:k=>Math.round(2.25*(k+1)*10)/10, adds:[1]},
-  creuada:{lab:k=>Math.round((1.134+2.268*k)*10)/10, adds:[1]}};
-const STACK_NAMES={fixa:"Politja fixa (jaló): 4,5 · 11 · 18 · 25…",mobil:"Politja mòbil: 2,3 · 4,5 · 6,8 · 9…",creuada:"Creuament de politges: 1,1 · 3,4 · 5,7…"};
+  creuada:{lab:k=>Math.round((1.134+2.268*k)*10)/10, adds:[1]},
+  /* Màquines selectives de plaques: 4,5 · 9 · 14 · 18 · 23 · 27 · 32… fins a 108; hip thrust: 27 · 36 · 45… fins a 189 */
+  selectiva:{lab:k=>k<=0?4.5:Math.round(4.5*(k+1)), adds:[1,2.5,3.5], max:108},
+  hip:{lab:k=>9*(k+3), adds:[1,2.5,3.5], max:189}};
+const STACK_NAMES={selectiva:"Màquina selectiva: 4,5 · 9 · 14 · 18 · 23… fins a 108",hip:"Hip thrust: 27 · 36 · 45 · 54… fins a 189",fixa:"Politja fixa (jaló): 4,5 · 11 · 18 · 25…",mobil:"Politja mòbil: 2,3 · 4,5 · 6,8 · 9…",creuada:"Creuament de politges: 1,1 · 3,4 · 5,7…"};
 const r1=x=>Math.round(x*10)/10;
 /* Tots els pesos reals d'una columna (placa + afegits), ordenats, fins a 300 kg. */
 const stackVals=st=>{if(st._v) return st._v; const o=[];
-  for(let k=0;k<80;k++){const p=st.lab(k), nx=st.lab(k+1); if(p>300) break; o.push({kg:p,add:0}); st.adds.forEach(a=>{if(p+a<nx-0.05) o.push({kg:r1(p+a),add:a})})}
+  const top=st.max||300;
+  for(let k=0;k<80;k++){const p=st.lab(k), nx=st.lab(k+1); if(p>top+0.01) break; o.push({kg:p,add:0}); st.adds.forEach(a=>{if(p+a<nx-0.05||p>=top-0.01) o.push({kg:r1(p+a),add:a})})}
   st._v=o.sort((x,y)=>x.kg-y.kg); return st._v};
 /* Interpreta un pes apuntat (encara que no porti l'afegit marcat): la placa de sota i l'afegit més proper. */
 const stackPos=(st,kg)=>{const v=stackVals(st); let b=0,bd=1e9; v.forEach((x,i)=>{const d=Math.abs(x.kg-kg); if(d<bd-1e-9){bd=d;b=i}}); return b};
@@ -503,7 +507,7 @@ function drawSheet(){
       <div class="btns">${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
     else h+=`<h3>${esc(ex.name)}</h3>
       <label class="f"><span class="lbl">Rangs de reps per sèrie</span><input id="sh-rng" value="${esc(rngStr(c,", ").replace(/–/g,"-"))}" placeholder="7-9, 3-5, 7-9"></label>
-      <label class="f"><span class="lbl">Tipus de càrrega</span><select id="sh-kit">${[["fixa",STACK_NAMES.fixa],["mobil",STACK_NAMES.mobil],["creuada",STACK_NAMES.creuada],["maq","Altra màquina de plaques (+1 kg i, si hi cap, +2,5 abans de la placa següent)"],["db","Manuelles (d'1 en 1 fins a 10, després de 2,5 en 2,5)"],["disc","Barra o màquina de discs (puja el pas de sota: 2,5 = 1,25 per costat)"]].map(([k,t])=>`<option value="${k}"${c.k0===k?" selected":""}>${t}</option>`).join("")}</select></label>
+      <label class="f"><span class="lbl">Tipus de càrrega</span><select id="sh-kit">${[["selectiva",STACK_NAMES.selectiva],["hip",STACK_NAMES.hip],["fixa",STACK_NAMES.fixa],["mobil",STACK_NAMES.mobil],["creuada",STACK_NAMES.creuada],["maq","Altra màquina de plaques (+1 kg i, si hi cap, +2,5 abans de la placa següent)"],["db","Manuelles (d'1 en 1 fins a 10, després de 2,5 en 2,5)"],["disc","Barra o màquina de discs (puja el pas de sota: 2,5 = 1,25 per costat)"]].map(([k,t])=>`<option value="${k}"${c.k0===k?" selected":""}>${t}</option>`).join("")}</select></label>
       <label class="f"><span class="lbl">${c.kit==="maq"?"Pas de la placa de la màquina (kg)":c.kit==="db"?"Pas (no es fa servir amb manuelles)":"Pujada de càrrega (kg)"} · també el pas dels botons − i +</span><input id="sh-inc" inputmode="decimal" value="${fin(c.inc)}"></label>
       <div class="btns"><button class="primary" id="sh-cfg">Desar rangs</button><button id="sh-photo">${ex.photo?"Canviar la foto":"Afegir una foto"}</button>
       ${draft.cur>0?`<button id="sh-up">Moure una posició amunt</button>`:""}<button class="danger" id="sh-rm">Treure de la sessió d'avui</button><button id="sh-close">Tancar</button></div>`;
@@ -581,7 +585,7 @@ $("#scrim").addEventListener("click",async e=>{
     case "sh-cfg":{ const id=draft.items[draft.cur].exId, inc=num($("#sh-inc").value);
       const ranges=$("#sh-rng").value.split(/[,;·]/).map(x=>x.match(/(\d+)\s*[-–]\s*(\d+)/)).filter(Boolean).map(m=>({min:+m[1],max:+m[2]}));
       if(!ranges.length||ranges.some(r=>r.min>r.max)||!inc){toast("Escriu els rangs com 7-9, 3-5, 7-9");return} if(!db){toast("Sense connexió");return}
-      const kit=($("#sh-kit")||{}).value, upd={ranges,repMin:ranges[0].min,repMax:ranges[0].max,inc,...(/^(db|maq|disc|fixa|mobil|creuada)$/.test(kit||"")?{kit}:{})};
+      const kit=($("#sh-kit")||{}).value, upd={ranges,repMin:ranges[0].min,repMax:ranges[0].max,inc,...(/^(db|maq|disc|fixa|mobil|creuada|selectiva|hip)$/.test(kit||"")?{kit}:{})};
       try{await db.collection("exercises").doc(id).update(upd); const ex=exById(id); if(ex) Object.assign(ex,upd); toast("Rangs desats"); closeSheet(); render()}catch(err){toast("No s'ha pogut desar: "+err.message)}
       return }
     case "sh-photo": photoTarget=draft.items[draft.cur].exId; closeSheet(); $("#photo-in").click(); return;
