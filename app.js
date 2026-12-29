@@ -139,8 +139,12 @@ const MAXUPS=99;
 function suggest(exId,excludeId,noUp){
   const c=exCfg(exById(exId)); const a=lastFor(exId,excludeId); if(!a||!a.sets.length) return null;
   const n=c.ranges?c.ranges.length:a.sets.length;
-  const atMax=a.sets.every((x,j)=>x.kg!=null&&x.reps!=null&&x.reps>=c.rng(j).max);
-  let kind=atMax?"up":"reps"; if(kind==="up"&&noUp) kind="hold";
+  /* Cada sèrie va pel seu compte (usuari, 2026-12-29): la que arriba al màxim del rang puja el mínim real la vegada
+     següent; les altres continuen buscant +1 rep (només una). */
+  const isMax=j=>{const x=a.sets[j]; return !!x&&x.kg!=null&&x.reps!=null&&x.reps>=c.rng(j).max};
+  const ups=noUp?[]:Array.from({length:n},(_,j)=>j).filter(isMax);
+  const live=Array.from({length:n},(_,j)=>j).filter(j=>a.sets[j]&&a.sets[j].kg!=null);
+  let kind=noUp?"hold":ups.length&&ups.length>=live.length?"up":ups.length?"mix":"reps";
   /* Encallat: 2 sessions seguides sense millorar (força estimada de totes les sèries) → micropujada: el pes real
      següent més petit amb les reps que equivalen al que ja fas, perquè l'objectiu continuï sent millorar. */
   if(kind==="reps"&&!noUp){const h=historyFor(exId,excludeId,3);
@@ -150,15 +154,15 @@ function suggest(exId,excludeId,noUp){
       if(!x||x.kg==null) return {kg:null,reps:r.min};
       const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.min,u.kg,r),up:true}});
     return {sets,kind,fj:-1}}
-  const fj=kind==="reps"?a.sets.findIndex((x,j)=>j<n&&x&&x.kg!=null&&(x.reps||0)<c.rng(j).max):-1;
+  const fj=kind==="reps"||kind==="mix"?a.sets.findIndex((x,j)=>j<n&&x&&x.kg!=null&&(x.reps||0)<c.rng(j).max):-1;
   const sets=Array.from({length:n},(_,j)=>{const x=a.sets[j],r=c.rng(j);
     if(!x||x.kg==null) return {kg:null,reps:r.min};
-    if(kind==="up"){const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
+    if(ups.includes(j)){const u=upStep(c,x.kg,x.add,exId); return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
     const keep=x.add?{add:x.add}:{};
     if(kind==="hold") return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,x.reps||r.min))};
     return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+(j===fj?1:0)))};});
   if(c.stack) sets.forEach(s=>{if(s.kg==null) return; const v=stackVals(c.stack)[stackPos(c.stack,s.kg)]; if(Math.abs(v.kg-s.kg)<0.25){ if(v.add) s.add=v.add; else delete s.add }});
-  return {sets,kind,fj};
+  return {sets,kind,fj,ups};
 }
 function coachTarget(exId,excludeId){
   const t=S.targets.find(x=>x.id===exId); if(!t||!Array.isArray(t.sets)) return null;
@@ -170,7 +174,7 @@ function planSession(exIds,excludeId){
   exIds.forEach((id,k)=>{
     const t=coachTarget(id,excludeId); if(t){out[id]={sets:t.sets,src:"coach",note:t.note||""};return}
     const g=suggest(id,excludeId); if(!g){out[id]=null;return}
-    out[id]={sets:g.sets,src:"rule",kind:g.kind,fj:g.fj}; if(g.kind==="up") cands.push({id,k});
+    out[id]={sets:g.sets,src:"rule",kind:g.kind,fj:g.fj,ups:g.ups||[]}; if(g.kind==="up") cands.push({id,k});
   });
   cands.slice(MAXUPS).forEach(c=>{const g=suggest(c.id,excludeId,true);out[c.id]={sets:g.sets,src:"rule",kind:"hold"}});
   return out;
@@ -355,7 +359,8 @@ function renderWorkout(){
   const plan=planSession(draft.items.map(x=>x.exId),draft.id);
   const it=draft.items[i], ex=exById(it.exId)||{name:it.name||"Exercici",muscle:"Altres"}, c=exCfg(ex), pp=plan[it.exId], prev=lastFor(it.exId,draft.id), d=planDir(it.exId,pp,draft.id);
   const why=!pp?"":pp.src==="coach"?`<b>Pla de l'entrenador.</b> ${esc(pp.note||"")}`:pp.kind==="up"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
-      return `<b>↑ Puja el mínim possible: ${c.db?"la manuella següent":c.kit==="maq"?(a?"posa-hi "+addTxt(a):"la placa següent, sense afegits"):"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`})():pp.kind==="micro"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
+      return `<b>↑ Puja el mínim possible: ${c.db?"la manuella següent":c.kit==="maq"?(a?"posa-hi "+addTxt(a):"la placa següent, sense afegits"):"+"+fn(c.inc,2)+" kg"}.</b> Vas arribar al màxim del rang a totes les sèries.`})():pp.kind==="mix"?(()=>{const u=pp.ups.map(j=>j+1), l=u.length>1?u.slice(0,-1).join(", ")+" i "+u[u.length-1]:u[0];
+      return `<b>↑ ${u.length>1?"Les sèries "+l+" pugen":"La sèrie "+l+" puja"} el mínim possible</b>, perquè vas arribar al màxim del rang.${pp.fj!=null&&pp.fj>=0?" A la sèrie "+(pp.fj+1)+", busca +1 rep.":""} La resta, igual que l'últim dia.`})():pp.kind==="micro"?(()=>{const a=(pp.sets.find(x=>x.kg!=null)||{}).add;
       return `<b>↗ Micropujada.</b> Fa 2 sessions que no millores: avui una mica més de pes (${c.db?"la manuella següent":c.kit==="maq"?(a?addTxt(a):"la placa següent"):"+"+fn(c.inc,2)+" kg"}) amb les reps que toquen per a aquest pes.`})():pp.kind==="hold"?`<b>Mantén la càrrega.</b> Repeteix el que vas fer.`:`<b>Mateixa càrrega.</b> Avui busca +1 rep${pp.fj!=null&&pp.fj>=0?" a la sèrie "+(pp.fj+1):""}; la resta, igual que l'últim dia.`;
   let h=`<div class="wo stack">
    <div class="seg">${draft.items.map((x,k)=>`<button data-act="go" data-k="${k}" class="${k===i?"cur":exState(x)}" aria-label="Exercici ${k+1}"></button>`).join("")}</div>
