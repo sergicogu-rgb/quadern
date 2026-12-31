@@ -234,8 +234,8 @@ function planDir(id,p,excludeId){
   return dn?"down":up?"up":"same";
 }
 function setsFromPlan(p,id){
-  if(p&&p.sets&&p.sets.length) return p.sets.map(x=>({kg:x.kg??"",reps:x.reps??"",rir:0,done:false,t:true,...(x.add&&x.kg!=null?{add:x.add,pk:x.kg}:{})}));
-  const c=exCfg(exById(id)); return Array.from({length:c.ranges?c.ranges.length:3},(_,j)=>({kg:"",reps:"",rir:0,done:false,t:true}));
+  if(p&&p.sets&&p.sets.length) return p.sets.map(x=>({kg:x.kg??"",reps:x.reps??"",rir:2,done:false,t:true,...(x.add&&x.kg!=null?{add:x.add,pk:x.kg}:{})}));
+  const c=exCfg(exById(id)); return Array.from({length:c.ranges?c.ranges.length:3},(_,j)=>({kg:"",reps:"",rir:2,done:false,t:true}));
 }
 const newSetsFor=id=>setsFromPlan(planSession([id],draft.id)[id],id);
 const bestE1=sets=>Math.max(0,...(sets||[]).map(e1rm));
@@ -420,7 +420,7 @@ function renderWorkout(){
    <div class="last">${prev?`Última vegada · ${esc(fdate(prev.date,{day:"numeric",month:"short"}))}: <b class="num">${prev.sets.map(setStr).join(" · ")}</b>${esc(recStr(prev.sets))}`:(pp?"Primera vegada que el registres.":`<b>Primera vegada.</b> Tria un pes amb què puguis fer ${c.rng(0).min}–${c.rng(0).max} repeticions deixant-ne ${rirTarget()||"2-3"} a la recambra. La propera vegada l'app et proposarà la càrrega.`)}</div>
    <div class="sets"><div class="sethead"><span>Sèrie</span><span>kg</span><span>Reps</span><span></span></div>
    ${it.sets.map((s,j)=>{const r=c.rng(j);return `<div class="setrow ${s.done?"done":""}" data-s="${j}">
-      <div class="sn"><b>${j+1}</b><small>${r.min}–${r.max}</small><button data-act="rir" class="${s.rir?"on":""}" aria-label="Repeticions que et quedaven a la recambra: toca per apuntar-les">Rec. ${s.rir?s.rir:"–"}</button></div>
+      <div class="sn"><b>${j+1}</b><small>${r.min}–${r.max}</small><button data-act="rir" class="${s.rir===0?"on":""}" aria-label="Repeticions que et quedaven a la recambra: toca per canviar-les">Rec. ${s.rir===0?"0 · fallo":(s.rir??2)}</button></div>
       <div class="step"><button data-act="dec" data-f="kg" aria-label="Menys kg">−</button><input id="kg-${i}-${j}" class="${s.t?"t":""}" data-f="kg" inputmode="decimal" value="${fin(s.kg)}" placeholder="kg" aria-label="kg sèrie ${j+1}"><button data-act="inc" data-f="kg" aria-label="Més kg">+</button></div>
       <div class="step"><button data-act="dec" data-f="reps" aria-label="Menys reps">−</button><input id="reps-${i}-${j}" class="${s.t?"t":""}" data-f="reps" inputmode="numeric" value="${fin(s.reps)}" placeholder="reps" aria-label="Reps sèrie ${j+1}"><button data-act="inc" data-f="reps" aria-label="Més reps">+</button></div>
       <button class="chk" data-act="chk" aria-label="Sèrie ${j+1} feta">✓</button>${(()=>{if(s.done||num(s.kg)==null) return ""; let a=s.add&&num(s.kg)===s.pk?s.add:0;
@@ -472,7 +472,7 @@ async function woClick(e,b){
       s.done=!s.done; s.t=false; draft.touched=true; lastChk=s.done?{i:draft.cur,j}:null;
       if(s.done){ const last=draft.cur===draft.items.length-1&&it.sets.every(x=>x.done); if(!last) startRest(c.rng(j).max<=5?150:restDefault(),it.sets.every(x=>x.done)); }
       break }
-    case "addset":{ const l=it.sets[it.sets.length-1]||{}; it.sets.push({kg:l.kg??"",reps:l.reps??"",rir:0,done:false,t:true}); break }
+    case "addset":{ const l=it.sets[it.sets.length-1]||{}; it.sets.push({kg:l.kg??"",reps:l.reps??"",rir:l.rir??2,done:false,t:true}); break }
     case "rmset": it.sets.pop(); break;
     case "photo":{ const ex=exById(it.exId); if(!ex) return; photoTarget=ex.id;
       if(ex.photo){$("#lb-img").src=ex.photo;$("#lb-name").textContent=ex.name;$("#lb").hidden=false} else $("#photo-in").click(); return }
