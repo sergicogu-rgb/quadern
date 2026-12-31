@@ -152,9 +152,21 @@ const rngStr=(c,sep)=>c.ranges?c.ranges.map(r=>r.min+"–"+r.max).join(sep||" ·
    (la primera que no ha arribat al màxim). Sempre hi ha una millora petita i assumible.
    Si l'entrenador ha deixat un pla per a l'exercici basat en l'última sessió, aquest pla mana. */
 const MAXUPS=99;
+/* Alinea l'última sessió amb el format actual de l'exercici (usuari, 2026-12-31): si la 1a sèrie és la pesada
+   (rang més baix que les altres), la sèrie més pesada de l'última vegada passa a ser la 1a i la resta van darrere
+   en el mateix ordre; si ara hi ha més sèries que abans, les noves copien l'anterior. */
+const topSet=c=>!!(c.ranges&&c.ranges.length>1&&c.ranges[0].max<c.ranges[1].max);
+function alignSets(c,sets,n){
+  let s=sets.slice();
+  if(topSet(c)){let t=-1; s.forEach((x,j)=>{if(x&&x.kg!=null&&(t<0||x.kg>s[t].kg+0.01)) t=j});
+    if(t>0) s=[s[t],...s.filter((_,j)=>j!==t)]}
+  s=s.slice(0,n);
+  for(let j=s.length;j<n;j++){const p=s[j-1]; if(p&&p.kg!=null) s.push({kg:p.kg,reps:p.reps,rir:p.rir,...(p.add?{add:p.add}:{})})}
+  return s}
 function suggest(exId,excludeId,noUp){
-  const c=exCfg(exById(exId)); const a=lastFor(exId,excludeId); if(!a||!a.sets.length) return null;
-  const n=c.ranges?c.ranges.length:a.sets.length;
+  const c=exCfg(exById(exId)); const a0=lastFor(exId,excludeId); if(!a0||!a0.sets.length) return null;
+  const n=c.ranges?c.ranges.length:a0.sets.length;
+  const a={...a0,sets:alignSets(c,a0.sets,n)};
   /* Cada sèrie va pel seu compte (usuari, 2026-12-29): la que arriba al màxim del rang puja el mínim real la vegada
      següent; les altres continuen buscant +1 rep (només una). */
   const isMax=j=>{const x=a.sets[j]; return !!x&&x.kg!=null&&x.reps!=null&&x.reps>=c.rng(j).max};
@@ -180,12 +192,22 @@ function suggest(exId,excludeId,noUp){
       for(let g=0;g<40&&rawReps(x.kg,x.reps||r.max,u.kg)>r.max;g++){const u2=upStep(c,u.kg,u.add,exId); if(!(u2.kg>u.kg)) break; u=u2}
       return {kg:u.kg,add:u.add,reps:repsAfterUp(x.kg,x.reps||r.max,u.kg,r),up:true}}
     /* Per sota del mínim (rangs canviats o mal dia): baixa fins al pes real amb què les reps equivalents arriben al mínim */
-    if(below(j)&&kind!=="hold"){let w=x.kg;
+    /* Si una altra sèrie amb el mateix pes o més ja va arribar al mínim, ha estat un mal moment: es manté el pes i es busca el mínim */
+    const held=a.sets.some((y,k)=>k!==j&&y&&y.kg!=null&&y.kg>=x.kg-0.01&&y.reps>=c.rng(k).min);
+    if(below(j)&&kind!=="hold"&&!held){let w=x.kg;
       for(let g=0;g<40&&rawReps(x.kg,x.reps,w)<r.min;g++){const w2=downStep(c,w,exId); if(!(w2<w)) break; w=w2}
       return {kg:w,reps:r.min,down:true}}
     const keep=x.add?{add:x.add}:{};
     if(kind==="hold") return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,x.reps||r.min))};
     return {kg:x.kg,...keep,reps:Math.min(r.max,Math.max(r.min,(x.reps||0)+(j===fj?1:0)))};});
+  /* Si una sèrie baixa de pes per tornar al rang, les de darrere no la poden passar: es queden al seu pes amb les reps equivalents */
+  for(let j=1;j<n;j++){const p=sets[j-1],s=sets[j],x=a.sets[j],r=c.rng(j);
+    if(!(j===1&&topSet(c))&&p&&p.down&&s&&s.kg!=null&&p.kg!=null&&s.kg>p.kg+0.01&&x&&x.kg!=null){
+      sets[j]={kg:p.kg,reps:Math.min(r.max,Math.max(r.min,rawReps(x.kg,x.reps||r.min,p.kg)+(j===fj?1:0))),down:true}}}
+  /* La sèrie pesada mai pot quedar per sota de les altres: si alguna la passa, la pesada puja a aquell pes */
+  if(topSet(c)&&sets[0]&&sets[0].kg!=null&&a.sets[0]){const t=a.sets[0],r=c.rng(0);
+    const mb=Math.max(...sets.slice(1).map(s=>s&&s.kg!=null?s.kg:-1));
+    if(mb>sets[0].kg+0.01) sets[0]={kg:mb,reps:Math.min(r.max,Math.max(r.min,rawReps(t.kg,t.reps||r.min,mb)))}}
   /* A les columnes conegudes, qualsevol pes antic que no hi encaixi (p. ex. 121 a l'hip thrust) passa al valor real més proper */
   if(c.stack) sets.forEach(s=>{if(s.kg==null) return; const v=stackVals(c.stack)[stackPos(c.stack,s.kg)]; s.kg=v.kg; if(v.add) s.add=v.add; else delete s.add});
   return {sets,kind,fj,ups};
