@@ -216,7 +216,7 @@ i.done{background:var(--good)} i.plan{border:2px solid var(--accent)} i.miss{bac
 .wobar .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:56px 1fr;gap:10px}
 .wobar button{height:56px;font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:16px}
 .wobar .main.ready{background:var(--good);border-color:var(--good);color:var(--good-ink)}
-.rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;align-items:center;gap:10px;background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 32px)}
+.rest{position:fixed;left:50%;transform:translate3d(-50%,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;align-items:center;gap:10px;background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 32px)}
 .rest .t{font-family:var(--display);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .rest .l{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
 .rest button{white-space:nowrap;background:transparent;color:inherit;border-color:currentColor;padding:7px 11px;border-radius:999px;font-size:14px}
@@ -307,7 +307,8 @@ td.r,th.r{text-align:right}
 /* pestanyes */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
-/* iPhone: la barra fixa es quedava al mig en baixar a Pes (2026-12-02); capa pròpia perquè Safari no la deixi enrere */
+/* iPhone: la barra fixa es quedava al mig en baixar a Pes (2026-12-02); capa pròpia perquè Safari no la deixi enrere.
+   El mateix al temporitzador de descans i a l'avís (.rest i .toast, 2027-01-01). */
 .tabs,.wobar{transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .tabs .in{max-width:640px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:7px 2px;border-radius:12px;min-width:0;text-align:center}
@@ -363,7 +364,7 @@ button.pbtn small{font-family:var(--body);font-size:11px;font-weight:700;letter-
 .report p,.report ul{margin:0 0 10px;max-width:65ch}
 .report ul{padding-left:20px}
 .report table{margin-bottom:12px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:30;background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translate3d(-50%,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;top:calc(14px + env(safe-area-inset-top,0px));z-index:30;background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;max-width:calc(100% - 32px)}
 .lb{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .lb img{max-width:100%;max-height:70%;border-radius:16px;object-fit:contain}
 .lb p{color:#fff;margin:0;font-family:var(--display);font-size:24px;font-weight:700;text-align:center}
@@ -476,3 +477,14 @@ button.go{font-family:var(--body)!important;text-transform:none!important;letter
 .sess li.exn{flex-direction:column;gap:6px;align-items:flex-start;font-size:13px;color:var(--muted);padding-left:8px;border-left:2px solid var(--line)}
 .sess li.exn p{margin:0}
 .sess li.exn .coach{color:var(--fg)}
+/* Capçalera de l'entrenador (2027-01-01): amb «Clients» i la rodeta feia 417 px en un iPhone de 390 i tota la pàgina
+   es movia de costat (la rodeta sortia tallada i els elements fixos es desplaçaven). La marca s'encongeix i el
+   «coached by» es talla amb punts suspensius; la part dreta no s'encongeix mai. Xarxa de seguretat: cap desbordament lateral. */
+.top>.brand{min-width:0;flex:1 1 auto;overflow:hidden}
+.top>.brand>i{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top>span:last-child{flex:none}
+html,body{overflow-x:clip}
+/* A l'entrenador, en pantalles de mòbil, el «coached by Sergi» no hi cap sencer al costat de «Clients»: millor treure'l que tallar-lo */
+@media (max-width:440px){.top:has(#t-clients)>.brand>i{display:none}}
+/* La capçalera enganxada tapava només l'amplada del contingut: a la dreta es veia passar la pàgina per sota. Ara el fons arriba de vora a vora. */
+.top{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}

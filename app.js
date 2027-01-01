@@ -1032,7 +1032,12 @@ function tick(){
   const s=Math.ceil(left);
   if(s<=3&&draft.restCd!==s){draft.restCd=s;cdBeep()}
   r.className="rest"+(s<=3?" soon":"");
-  r.innerHTML=`<span><span class="l">Descans</span><br><span class="t">${fmtRest(left)}</span></span><button data-r="add">+15 s</button><button data-r="skip">Saltar</button><button data-r="snd" class="snd" aria-label="${soundOn()?"Silenciar l'alarma":"Activar el so de l'alarma"}" aria-pressed="${soundOn()?"false":"true"}">${soundOn()?"🔔":"🔕"}</button>`;
+  /* Es construeix una sola vegada i després només canvien el text i la campana: si es refà cada mig segon,
+     un toc que cau just quan es redibuixa es perd al mòbil (2027-01-01) */
+  if(!r.querySelector(".t")) r.innerHTML=`<span><span class="l">Descans</span><br><span class="t"></span></span><button data-r="add">+15 s</button><button data-r="skip">Saltar</button><button data-r="snd" class="snd"></button>`;
+  const tx=fmtRest(left), te=r.querySelector(".t"); if(te.textContent!==tx) te.textContent=tx;
+  const sb=r.querySelector('[data-r="snd"]'), on=soundOn(), ic=on?"🔔":"🔕";
+  if(sb.textContent!==ic){sb.textContent=ic; sb.setAttribute("aria-label",on?"Silenciar l'alarma":"Activar el so de l'alarma"); sb.setAttribute("aria-pressed",on?"false":"true")}
   r.hidden=false;
 }
 setInterval(tick,500);
